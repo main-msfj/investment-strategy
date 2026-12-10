@@ -19,6 +19,19 @@ from screener.risk import risk_metrics
 from screener.universe import SECTORS_ES, load_universe
 
 app = Flask(__name__)
+PHOTO_DIR = Path(__file__).with_name("static") / "investors"
+
+
+def photos(embed: bool = False) -> str:
+    """{id: url} de las fotos en static/investors/<id>.jpg|png|webp. embed=True las incrusta (vista sin servidor)."""
+    import base64
+    out = {}
+    for f in sorted(PHOTO_DIR.glob("*")) if PHOTO_DIR.exists() else []:
+        mime = {".jpg": "jpeg", ".jpeg": "jpeg", ".png": "png", ".webp": "webp"}.get(f.suffix.lower())
+        if mime:
+            out[f.stem] = (f"data:image/{mime};base64," + base64.b64encode(f.read_bytes()).decode()) if embed \
+                else f"/static/investors/{f.name}"
+    return json.dumps(out)
 MAX_EVAL = 40
 _quote_cache: dict[str, dict] = {}
 
@@ -88,7 +101,7 @@ def my_payload(tickers: list[str]) -> dict:
 @app.route("/")
 def home():
     rows, ts = load_universe()
-    return render_template("app.html", static_data=None, sectors_json=json.dumps(list(SECTORS_ES.values())),
+    return render_template("app.html", static_data=None, sectors_json=json.dumps(list(SECTORS_ES.values())), photos_json=photos(),
                            max_eval=MAX_EVAL, as_of=datetime.fromtimestamp(ts).strftime("%d/%m/%Y %H:%M"))
 
 

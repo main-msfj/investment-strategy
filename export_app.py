@@ -5,7 +5,7 @@ import json
 import sys
 from datetime import datetime
 
-from app import MAX_EVAL, analyze, app, quotes_for, safe_risk
+from app import MAX_EVAL, analyze, app, photos, quotes_for, safe_risk
 from screener.portfolio import load_my
 from screener.universe import SECTORS_ES, load_universe
 
@@ -25,7 +25,7 @@ static = {
 }
 with app.test_request_context():
     from flask import render_template
-    html = render_template("app.html", static_data=static, sectors_json=json.dumps(list(SECTORS_ES.values())),
+    html = render_template("app.html", static_data=static, sectors_json=json.dumps(list(SECTORS_ES.values())), photos_json=photos(embed=True),
                            max_eval=MAX_EVAL, as_of=datetime.fromtimestamp(ts).strftime("%d/%m/%Y %H:%M"))
 open(dst, "w").write(html)
 print(f"Guardado {dst}: {len(rows)} acciones, {len(an['results'])} analizadas, {len(an['errors'])} sin analizar")

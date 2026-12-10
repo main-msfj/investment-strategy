@@ -111,6 +111,18 @@
   tr.sect td { background:var(--bg); font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
   .cl { display:grid; grid-template-columns:14px minmax(0,1fr); gap:4px; }
   table.cmpt ul { list-style:none; margin:0; padding:0; } table.cmpt li { margin-bottom:6px; }
+  .av.photo { object-fit:cover; border:3px solid; padding:0; background:var(--bg); display:block; }
+  .board { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:10px; margin:6px 0 16px; }
+  .board .inv { text-align:center; padding:12px 6px; border-radius:10px; background:var(--bg); }
+  .board .inv .ring { display:block; margin:6px auto; }
+  .charts { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:16px; align-items:start; margin-bottom:10px; }
+  .charts .risk { margin:0; }
+  details.dsec { border-top:1px solid var(--line); padding:4px 0; }
+  details.dsec > summary { cursor:pointer; font-weight:700; font-size:15px; padding:10px 0; list-style:none; display:flex; gap:10px; align-items:baseline; }
+  details.dsec > summary::before { content:'▸'; color:var(--accent); width:12px; transition:transform .15s; display:inline-block; }
+  details.dsec[open] > summary::before { transform:rotate(90deg); }
+  details.dsec > summary span { color:var(--muted); font-weight:500; font-size:13px; }
+  @media (max-width:1100px) { .charts { grid-template-columns:1fr; } .board { grid-template-columns:repeat(3, minmax(0,1fr)); } }
   details.more > summary { cursor:pointer; color:var(--accent); font-size:14px; margin:6px 0; }
   @media (max-width:900px) { .layout2 { grid-template-columns:1fr; } .scores, .hist { grid-template-columns:1fr; } }
   @media (max-width:700px) {
@@ -138,6 +150,7 @@
 {
 const STATIC = JSON.parse(document.getElementById('static').textContent);
 const SECTORS = {{ sectors_json|safe }};
+const PHOTOS = {{ photos_json|safe }};
 const MAX = {{ max_eval }};
 const DEFENSIVE = ['Consumo básico','Salud','Finanzas y seguros','Servicios públicos'];
 const RESILIENCE = ['Industria','Servicios públicos','Salud','Energía','Materiales'];
@@ -332,24 +345,26 @@ function detailCard(r) {
     <div class="dhead"><h2>${esc(r.ticker)} <span class="muted" style="font-size:15px;font-weight:500">${esc(r.name)}${r.sector_es ? ' · ' + esc(r.sector_es) : ''}</span></h2>
       <span class="badge ${vc}" style="font-size:13px">${esc(r.verdict)}</span></div>
     <div class="note">Precio ${num(r.price, 2)} USD · último 10-K: año fiscal ${r.last_year}</div>
-    ${comparePanel(r)}
-    ${riskPanel(r)}
-    <details class="more"><summary>Ver el detalle completo de Buffett, Graham y Piotroski</summary>
+    ${scoreBoard(r)}
+    <div class="charts">
+      ${riskPanel(r)}
+      ${h.length ? `<div class="earn"><strong style="font-size:14px">Ganancia neta y flujo de caja libre</strong>
+        <div class="legend" style="margin:4px 0"><span><i class="dot" style="background:var(--accent)"></i>Ganancia neta</span><span><i class="dot" style="background:var(--good)"></i>Flujo de caja libre</span></div>
+        <div class="fig"><svg id="c-${esc(r.ticker)}" role="img" aria-label="Ganancia neta y flujo de caja libre por año"></svg></div></div>` : ''}
+    </div>
+    ${metricSections(r)}
+    ${h.length ? `<details class="dsec"><summary>Historial de 10 años <span>ventas, ganancia, margen, FCF, BPA y deuda</span></summary>
+      <div class="scroll"><table><thead><tr><th>Año</th><th class="n">Ventas</th><th class="n">Ganancia</th><th class="n">Margen</th><th class="n">FCF</th><th class="n">BPA</th><th class="n">Deuda LP</th></tr></thead><tbody>
+        ${h.slice().reverse().map(y => `<tr><td>${y.year}</td><td class="n">${big(y.revenue)}</td><td class="n ${y.net_income < 0 ? 'neg' : ''}">${big(y.net_income)}</td>
+          <td class="n">${y.net_margin == null ? '–' : (y.net_margin*100).toFixed(1) + '%'}</td><td class="n ${y.fcf < 0 ? 'neg' : ''}">${big(y.fcf)}</td>
+          <td class="n">${num(y.eps, 2)}</td><td class="n">${big(y.long_term_debt)}</td></tr>`).join('')}
+      </tbody></table><div class="note">Cifras en miles de millones USD salvo indicación.</div></div></details>` : ''}
+    <details class="dsec"><summary>Detalle completo de Buffett, Graham y Piotroski <span>todos sus chequeos</span></summary>
     <div class="scores">
       <div class="score"><h4>Buffett · calidad <span>${b.score}/100</span></h4><div class="meter"><i style="width:${b.score}%;background:${colors[bc]}"></i></div>${checks(b.checks)}</div>
       <div class="score"><h4>Graham · seguridad <span>${esc(g.verdict)} ${g.score}/${g.max_score}</span></h4><div class="meter"><i style="width:${gpct}%;background:${colors[gc]}"></i></div>${checks(g.checks)}</div>
       <div class="score"><h4>Piotroski · alerta <span>${p.score}/9 ${esc(p.verdict)}</span></h4><div class="meter"><i style="width:${p.score/9*100}%;background:${colors[pc]}"></i></div>${checks(p.checks)}</div>
     </div></details>
-    ${h.length ? `<div class="hist">
-      <div class="scroll"><table><thead><tr><th>Año</th><th class="n">Ventas</th><th class="n">Ganancia</th><th class="n">Margen</th><th class="n">FCF</th><th class="n">BPA</th><th class="n">Deuda LP</th></tr></thead><tbody>
-        ${h.slice().reverse().map(y => `<tr><td>${y.year}</td><td class="n">${big(y.revenue)}</td><td class="n ${y.net_income < 0 ? 'neg' : ''}">${big(y.net_income)}</td>
-          <td class="n">${y.net_margin == null ? '–' : (y.net_margin*100).toFixed(1) + '%'}</td><td class="n ${y.fcf < 0 ? 'neg' : ''}">${big(y.fcf)}</td>
-          <td class="n">${num(y.eps, 2)}</td><td class="n">${big(y.long_term_debt)}</td></tr>`).join('')}
-      </tbody></table><div class="note">Cifras en miles de millones USD salvo indicación.</div></div>
-      <div><strong style="font-size:14px">Ganancia neta y flujo de caja libre</strong>
-        <div class="legend" style="margin:4px 0"><span><i class="dot" style="background:var(--accent)"></i>Ganancia neta</span><span><i class="dot" style="background:var(--good)"></i>Flujo de caja libre</span></div>
-        <div class="fig"><svg id="c-${esc(r.ticker)}" role="img" aria-label="Ganancia neta y flujo de caja libre por año"></svg></div></div>
-    </div>` : ''}
   </div>`;
 }
 function ring(score, color) {
@@ -360,23 +375,35 @@ function ring(score, color) {
     <text x="35" y="40" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">${score}</text></svg>`;
 }
 function mark(st) { return `<span class="${st ? 'ok' : st === false ? 'no' : 'na'}">${st ? '✓' : st === false ? '✗' : '–'}</span>`; }
-function comparePanel(r) {
+function avatar(i, size) {
+  const src = PHOTOS[i.id], st = size ? `width:${size}px;height:${size}px;font-size:${Math.round(size/3)}px` : '';
+  return src ? `<img class="av photo" src="${src}" alt="${esc(i.name)}" style="border-color:${i.color};${st}">`
+             : `<div class="av" style="background:${i.color};${st}">${esc(i.initials)}</div>`;
+}
+const opinionClass = o => o === 'Compraría' ? 'good' : o === 'Lo pensaría' ? 'mid' : 'bad';
+const scoreColor = sc => sc >= 7 ? 'var(--good)' : sc >= 5 ? 'var(--mid)' : 'var(--bad)';
+function scoreBoard(r) {
   const c = r.comparison; if (!c) return '';
-  const inv = c.investors, oc = o => o === 'Compraría' ? 'good' : o === 'Lo pensaría' ? 'mid' : 'bad';
-  const scoreColor = sc => sc >= 7 ? 'var(--good)' : sc >= 5 ? 'var(--mid)' : 'var(--bad)';
   return `<div class="cons"><span>Consenso: <b>${c.consensus.yes} de ${c.consensus.total}</b> la comprarían</span><span>Nota promedio <b>${c.consensus.avg}/10</b></span>
       ${c.resilient_sector ? `<span class="badge good">Sector de resiliencia${tip(TIPS.res)}</span>` : ''}
       ${c.values.peg != null ? `<span class="muted">PEG ${c.values.peg.toFixed(2)}${tip('PEG = P/E ÷ crecimiento anual del BPA (5 años). Menos de 1 es barato para lo que crece; más de 2, caro.')}</span>` : ''}</div>
-    <div class="scroll"><table class="cmpt"><colgroup><col class="m">${inv.map(() => '<col>').join('')}</colgroup>
-      <thead><tr><th style="text-align:left;vertical-align:bottom">Métrica</th>${inv.map(i => `<th>
-        <div class="av" style="background:${i.color}">${esc(i.initials)}</div><div class="inv-name">${esc(i.name)}</div><div class="inv-style">${esc(i.style)}</div>
-        ${ring(i.score, scoreColor(i.score))}<span class="badge ${oc(i.opinion)}">${esc(i.opinion)}</span></th>`).join('')}</tr></thead>
-      <tbody><tr class="sect"><td colspan="${inv.length + 1}">Métricas en común · cada uno con su propio umbral</td></tr>
+    <div class="board">${c.investors.map(i => `<div class="inv">
+      ${avatar(i, 64)}<div class="inv-name">${esc(i.name)}</div><div class="inv-style">${esc(i.style)}</div>
+      ${ring(i.score, scoreColor(i.score))}<span class="badge ${opinionClass(i.opinion)}">${esc(i.opinion)}</span></div>`).join('')}</div>`;
+}
+function metricSections(r) {
+  const c = r.comparison; if (!c) return '';
+  const inv = c.investors;
+  const head = `<colgroup><col class="m">${inv.map(() => '<col>').join('')}</colgroup><thead><tr><th style="text-align:left;vertical-align:bottom">Métrica</th>${inv.map(i => `<th>${avatar(i, 30)}<div class="inv-name">${esc(i.name)}</div><div class="muted" style="font-weight:600">${i.score}/10</div></th>`).join('')}</tr></thead>`;
+  return `<details class="dsec"><summary>Métricas en común <span>cada inversionista con su propio umbral</span></summary>
+      <div class="scroll"><table class="cmpt">${head}<tbody>
         ${c.common.map(row => `<tr><td><b>${esc(row.label)}</b><br><span class="muted">${esc(row.value)}</span></td>
           ${inv.map(i => { const cell = row.cells[i.id] || {}; return `<td class="${cell.status == null ? 'muted' : ''}"><div class="cl">${mark(cell.status)}<span>${esc(cell.text)}</span></div></td>`; }).join('')}</tr>`).join('')}
-        <tr class="sect"><td colspan="${inv.length + 1}">Métricas propias de cada uno</td></tr>
-        <tr><td class="muted">Lo que solo mira ese inversionista</td>${inv.map(i => `<td><ul>${i.own.map(o => `<li><div class="cl">${mark(o.passed)}<span><b>${esc(o.name)}</b><br><span class="muted">${esc(o.detail)}</span></span></div></li>`).join('')}</ul></td>`).join('')}</tr>
-      </tbody></table></div>`;
+      </tbody></table></div></details>
+    <details class="dsec"><summary>Métricas propias de cada uno <span>lo que solo mira ese inversionista</span></summary>
+      <div class="scroll"><table class="cmpt">${head}<tbody>
+        <tr><td class="muted">Sus chequeos</td>${inv.map(i => `<td><ul>${i.own.map(o => `<li><div class="cl">${mark(o.passed)}<span><b>${esc(o.name)}</b><br><span class="muted">${esc(o.detail)}</span></span></div></li>`).join('')}</ul></td>`).join('')}</tr>
+      </tbody></table></div></details>`;
 }
 function riskPanel(r) {
   const k = r.risk; if (!k) return '';
