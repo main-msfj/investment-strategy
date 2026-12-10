@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis inversiones · evaluador de acciones</title>
+<meta name="claude:search" content="Aplicación para seguir y analizar acciones con menú lateral: Mis acciones para agregar o quitar las propias, Todas las acciones para explorar unas 2,000 acciones de EE. UU. por sector con filtros, y Análisis para evaluar las elegidas con las estrategias de Buffett, Graham y Piotroski con detalle de cada chequeo e historial financiero. Es un screener y rastreador de portafolio.">
+<style>
+  :root { color-scheme:light dark;
+    --bg:light-dark(#f6f6f3,#141416); --card:light-dark(#ffffff,#1d1d20); --side:light-dark(#10223a,#0c1626); --ink:light-dark(#1b1b1f,#ececef);
+    --muted:light-dark(#66666d,#9b9ba3); --line:light-dark(#e3e3de,#2d2d32); --accent:light-dark(#2459d6,#82a5ff);
+    --good:light-dark(#18794a,#5fd394); --good-bg:light-dark(#e2f3e9,#16301f); --mid:light-dark(#946200,#e2b24f); --mid-bg:light-dark(#fbf0d6,#33290f);
+    --bad:light-dark(#b42318,#ff7d70); --bad-bg:light-dark(#fde7e4,#3a1714); --chip:light-dark(#eaf0fe,#232a40); }
+  :root[data-theme=light]{color-scheme:light} :root[data-theme=dark]{color-scheme:dark}
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); overflow-x:clip; }
+  .shell { display:grid; grid-template-columns:220px minmax(0,1fr); min-height:100vh; }
+  nav { background:var(--side); color:#dfe7f5; padding:22px 14px; position:sticky; top:0; height:100vh; }
+  nav .brand { font-weight:800; font-size:17px; color:#fff; margin:0 8px 22px; }
+  nav a { display:flex; justify-content:space-between; align-items:center; color:#c9d4e8; text-decoration:none; padding:10px 12px; border-radius:8px; margin-bottom:4px; font-weight:600; }
+  nav a:hover { background:rgba(255,255,255,.06); }
+  nav a.on { background:rgba(255,255,255,.12); color:#fff; }
+  nav a span { background:rgba(255,255,255,.15); border-radius:999px; padding:0 8px; font-size:12px; }
+  nav .foot { position:absolute; bottom:18px; left:22px; right:14px; font-size:12px; color:#8fa0bd; }
+  main { padding:26px clamp(14px,3vw,36px) 60px; max-width:1280px; }
+  h1 { font-size:26px; margin:0 0 4px; line-height:1.15; } .sub { color:var(--muted); margin:0 0 18px; font-size:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .bar-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  input[type=search], input[type=text], select { font-size:16px; padding:9px 11px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+  .grow { flex:1 1 220px; }
+  button { font:inherit; font-weight:600; border-radius:8px; padding:9px 14px; cursor:pointer; border:1px solid var(--line); background:var(--card); color:var(--ink); min-height:40px; }
+  button.pri { background:var(--accent); color:#fff; border-color:transparent; }
+  button.sm { padding:4px 10px; min-height:32px; font-size:13px; }
+  button:disabled { opacity:.5; cursor:default; }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .lnk { background:none; border:0; color:var(--accent); padding:0; min-height:0; font-weight:500; font-size:13px; }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { padding:8px 6px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; vertical-align:middle; }
+  th { font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600; }
+  th[data-k] { cursor:pointer; user-select:none; }
+  .n { text-align:right; font-variant-numeric:tabular-nums; }
+  td.nm { white-space:normal; color:var(--muted); max-width:260px; }
+  .tk { font-weight:700; } a.tk { color:var(--accent); text-decoration:none; }
+  .pos { color:var(--good); } .neg { color:var(--bad); }
+  .badge { display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap; }
+  .good { color:var(--good); background:var(--good-bg); } .mid { color:var(--mid); background:var(--mid-bg); } .bad { color:var(--bad); background:var(--bad-bg); }
+  .muted { color:var(--muted); }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .stat b { display:block; font-size:24px; line-height:1.2; } .stat span { color:var(--muted); font-size:13px; }
+  .mix { display:flex; height:12px; border-radius:6px; overflow:hidden; margin:8px 0 6px; background:var(--line); }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; color:var(--muted); }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  .layout2 { display:grid; grid-template-columns:240px minmax(0,1fr); gap:16px; align-items:start; }
+  .filters h3 { font-size:12px; color:var(--muted); margin:14px 0 6px; font-weight:600; } .filters h3:first-child { margin-top:0; }
+  .filters select, .filters input[type=search] { width:100%; }
+  .sec input { margin:0 6px 0 0; }
+  td.act { white-space:normal; width:1%; } td.act .acts { display:flex; flex-direction:column; gap:4px; min-width:100px; } td.act button { white-space:nowrap; }
+  .sec { display:flex; justify-content:space-between; gap:8px; padding:3px 0; font-size:14px; cursor:pointer; }
+  details.group > summary { cursor:pointer; font-weight:700; font-size:16px; list-style:none; display:flex; justify-content:space-between; }
+  details.group > summary span { color:var(--muted); font-weight:500; font-size:13px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .chip { background:var(--chip); border-radius:999px; padding:4px 6px 4px 12px; font-weight:600; font-size:14px; display:flex; align-items:center; gap:4px; }
+  .chip button { border:0; background:none; min-height:0; padding:0 6px; font-size:16px; color:var(--muted); }
+  .detail { border-top:4px solid var(--line); }
+  .detail.d-good { border-top-color:var(--good); } .detail.d-mid { border-top-color:var(--mid); } .detail.d-bad { border-top-color:var(--bad); }
+  .dhead { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; align-items:baseline; }
+  .dhead h2 { margin:0; font-size:21px; }
+  .scores { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:14px 0; }
+  .score h4 { margin:0 0 4px; font-size:14px; display:flex; justify-content:space-between; }
+  .meter { height:8px; border-radius:4px; background:var(--line); overflow:hidden; margin-bottom:8px; }
+  .meter i { display:block; height:100%; border-radius:4px; }
+  .score ul { list-style:none; margin:0; padding:0; font-size:13px; }
+  .score li { padding:3px 0; display:grid; grid-template-columns:16px minmax(0,1fr); gap:4px; }
+  .ok { color:var(--good); } .no { color:var(--bad); } .na { color:var(--muted); }
+  .hist { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:16px; align-items:start; }
+  .fig { position:relative; height:190px; } .fig svg { position:absolute; inset:0; width:100%; height:100%; }
+  .empty { color:var(--muted); padding:28px; text-align:center; }
+  .note { font-size:13px; color:var(--muted); }
+  .busy { color:var(--muted); padding:20px; }
+  footer { color:var(--muted); font-size:12px; margin-top:20px; }
+  @media (max-width:900px) { .layout2 { grid-template-columns:1fr; } .scores, .hist { grid-template-columns:1fr; } }
+  @media (max-width:700px) {
+    .shell { grid-template-columns:1fr; }
+    nav { position:sticky; height:auto; padding:10px; display:flex; gap:4px; overflow-x:auto; z-index:5; }
+    nav .brand, nav .foot { display:none; } nav a { margin:0; white-space:nowrap; flex:none; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav>
+    <div class="brand">Mis inversiones</div>
+    <a href="#mis-acciones" data-v="mis-acciones">Mis acciones <span id="nMy">0</span></a>
+    <a href="#todas" data-v="todas">Todas las acciones</a>
+    <a href="#analisis" data-v="analisis">Análisis <span id="nAn">0</span></a>
+    <div class="foot">Datos: Yahoo Finance ({{ as_of }}) y SEC. No es asesoría financiera.</div>
+  </nav>
+  <main id="view"><div class="busy">Cargando…</div></main>
+</div>
+<datalist id="allTickers"></datalist>
+<script id="static" type="application/json">{{ static_data|tojson if static_data else 'null' }}</script>
+<script>
+{
+const STATIC = JSON.parse(document.getElementById('static').textContent);
+const SECTORS = {{ sectors_json|safe }};
+const MAX = {{ max_eval }};
+const DEFENSIVE = ['Consumo básico','Salud','Finanzas y seguros','Servicios públicos'];
+const COLORS = {'Consumo básico':'#2f9e6b','Salud':'#18a2b8','Finanzas y seguros':'#3b6fd8','Servicios públicos':'#7a5cd6','Industria':'#8a8f98','Energía':'#d9822b','Materiales':'#a4703c','Bienes raíces':'#c45c8a','Consumo discrecional':'#e0b02f','Comunicaciones':'#4bb3e6','Tecnología':'#d6453d','ETF / fondo':'#5b6b84','Otro':'#b5b5bd'};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = v => v == null ? '–' : v >= 1e12 ? (v/1e12).toFixed(2)+' B' : v >= 1e9 ? (v/1e9).toFixed(1)+' mm' : (v/1e6).toFixed(0)+' M';
+const big = v => v == null ? '–' : Math.abs(v) >= 1e9 ? (v/1e9).toFixed(1) : (v/1e6).toFixed(0)+'M';
+const num = (v, d=1) => v == null ? '–' : Number(v).toFixed(d);
+const pct = (v, d=0) => v == null ? '–' : `<span class="${v >= 0 ? 'pos' : 'neg'}">${v >= 0 ? '+' : ''}${Number(v).toFixed(d)}%</span>`;
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+                set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+// ---------- datos: servidor o vista previa estática ----------
+const api = {
+  async universe() { if (STATIC) return STATIC.universe; return (await (await fetch('/api/universe')).json()).rows; },
+  async my() { if (STATIC) return staticMy(store.get('myStocks', STATIC.my)); return (await fetch('/api/my')).json(); },
+  async add(t) { if (STATIC) { const l = store.get('myStocks', STATIC.my); if (!l.includes(t)) l.push(t); store.set('myStocks', l); return staticMy(l); }
+    return (await fetch('/api/my', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ticker:t})})).json(); },
+  async remove(t) { if (STATIC) { const l = store.get('myStocks', STATIC.my).filter(x => x !== t); store.set('myStocks', l); return staticMy(l); }
+    return (await fetch('/api/my/' + encodeURIComponent(t), {method:'DELETE'})).json(); },
+  async analyze(list) { if (STATIC) { return { results: list.map(t => STATIC.analysis[t]).filter(Boolean),
+      errors: list.filter(t => !STATIC.analysis[t]).map(t => ({ticker:t, error: STATIC.errors[t] || 'En la vista previa solo están analizadas algunas acciones. En tu computadora (python app.py) se analiza cualquiera.'})) }; }
+    return (await fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({tickers:list})})).json(); },
+};
+function staticMy(list) { const u = Object.fromEntries(STATIC.universe.map(r => [r.symbol, r])); const q = {};
+  list.forEach(t => { if (STATIC.quotes[t]) q[t] = STATIC.quotes[t]; else if (u[t]) q[t] = u[t]; }); return {tickers:list, quotes:q}; }
+
+let UNIVERSE = [], BYSYM = {}, MY = {tickers:[], quotes:{}};
+const HAD_LIST = store.get('analysisList', null) !== null;
+let analysisList = store.get('analysisList', []);
+let lastAnalysis = null;
+const setAnalysis = l => { analysisList = [...new Set(l)].slice(0, MAX); store.set('analysisList', analysisList); $('nAn').textContent = analysisList.length; };
+const setMy = m => { MY = m; $('nMy').textContent = m.tickers.length; };
+
+function verdictClass(v) { return v.startsWith('CANDIDATO') ? 'good' : v.startsWith('BUENA') ? 'mid' : 'bad'; }
+function addBox(id, label, btn) { return `<div class="bar-row"><input type="text" id="${id}" class="grow" list="allTickers" placeholder="${label}" autocomplete="off"><button class="pri" id="${id}Btn">${btn}</button></div>`; }
+
+// ---------- Mis acciones ----------
+function viewMy() {
+  const rows = MY.tickers.map(t => MY.quotes[t] || {symbol:t, name:'Sin cotización', sector_es:'Otro'});
+  const mix = {}; rows.forEach(r => mix[r.sector_es || 'Otro'] = (mix[r.sector_es || 'Otro'] || 0) + 1);
+  const tech = mix['Tecnología'] || 0, def = DEFENSIVE.reduce((a, s) => a + (mix[s] || 0), 0);
+  const ups = rows.filter(r => (r.fiftyTwoWeekChangePercent ?? 0) > 0).length;
+  $('view').innerHTML = `
+    <h1>Mis acciones</h1><p class="sub">Tu lista de seguimiento. Agrega o quita acciones; se guarda ${STATIC ? 'en este navegador' : 'en data/mis_acciones.json'}.</p>
+    <div class="stats">
+      <div class="stat"><b>${rows.length}</b><span>acciones en tu lista</span></div>
+      <div class="stat"><b>${tech}</b><span>de tecnología</span></div>
+      <div class="stat"><b>${def}</b><span>de sectores defensivos</span></div>
+      <div class="stat"><b>${ups} / ${rows.length}</b><span>suben en 12 meses</span></div>
+    </div>
+    <div class="card"><strong>Mezcla por sector</strong>
+      <div class="mix">${Object.entries(mix).map(([s, n]) => `<i style="width:${n/rows.length*100}%;background:${COLORS[s] || '#999'}" title="${esc(s)}"></i>`).join('')}</div>
+      <div class="legend">${Object.entries(mix).map(([s, n]) => `<span><i class="dot" style="background:${COLORS[s] || '#999'}"></i>${esc(s)} ${n}</span>`).join('')}</div>
+    </div>
+    <div class="card">${addBox('addMy', 'Agregar ticker (ej. KO)', 'Agregar')}</div>
+    <div class="card">
+      <div class="bar-row" style="justify-content:space-between;margin-bottom:6px"><strong>Lista</strong><button class="sm" id="anAll" ${rows.length ? '' : 'disabled'}>Analizar toda mi lista</button></div>
+      ${rows.length ? `<div class="scroll"><table><thead><tr><th>Ticker</th><th>Empresa</th><th>Sector</th><th class="n">Precio</th><th class="n">Hoy</th><th class="n">12 meses</th><th class="n">P/E</th><th class="n">Dividendo</th><th></th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td class="tk">${esc(r.symbol)}</td><td class="nm">${esc(r.name)}</td>
+        <td><i class="dot" style="background:${COLORS[r.sector_es] || '#999'}"></i>${esc(r.sector_es || '–')}</td>
+        <td class="n">${num(r.regularMarketPrice, 2)}</td><td class="n">${pct(r.dayChangePercent, 1)}</td><td class="n">${pct(r.fiftyTwoWeekChangePercent)}</td>
+        <td class="n">${num(r.trailingPE)}</td><td class="n">${r.dividendYield ? num(r.dividendYield, 2) + '%' : '–'}</td>
+        <td><button class="sm" data-an="${esc(r.symbol)}">Analizar</button> <button class="sm" data-rm="${esc(r.symbol)}">Quitar</button></td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="empty">Tu lista está vacía. Agrega un ticker arriba o desde "Todas las acciones".</div>'}
+    </div>`;
+  const add = async () => { const t = $('addMy').value.trim().toUpperCase(); if (!t) return; $('addMyBtn').disabled = true; setMy(await api.add(t)); viewMy(); };
+  $('addMyBtn').onclick = add; $('addMy').onkeydown = e => { if (e.key === 'Enter') add(); };
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { b.disabled = true; setMy(await api.remove(b.dataset.rm)); viewMy(); });
+  document.querySelectorAll('[data-an]').forEach(b => b.onclick = () => { setAnalysis([...analysisList, b.dataset.an]); location.hash = 'analisis'; });
+  $('anAll').onclick = () => { setAnalysis([...MY.tickers]); lastAnalysis = null; location.hash = 'analisis'; };
+}
+
+// ---------- Todas las acciones ----------
+const F = { off: new Set(['Tecnología']), q: '', cap: 1e10, div: 0, pe: 999, sortKey: 'marketCap', sortDir: -1 };
+function viewAll() {
+  $('view').innerHTML = `
+    <h1>Todas las acciones</h1><p class="sub">${UNIVERSE.length} acciones de EE. UU. (NYSE y Nasdaq, ≥ 2 mil millones USD) por sector.</p>
+    <div class="layout2">
+      <aside class="card filters">
+        <h3>Buscar</h3><input type="search" id="fq" placeholder="Ticker o nombre" value="${esc(F.q)}">
+        <h3>Sectores</h3><div id="fsec"></div>
+        <div class="bar-row" style="gap:6px;margin-top:6px"><button class="lnk" id="fAll">Todos</button>·<button class="lnk" id="fNone">Ninguno</button>·<button class="lnk" id="fDef">Solo defensivos</button></div>
+        <h3>Tamaño mínimo</h3><select id="fcap"><option value="2e9">2 mil millones</option><option value="1e10">10 mil millones</option><option value="5e10">50 mil millones</option><option value="2e11">200 mil millones</option></select>
+        <h3>Dividendo mínimo</h3><select id="fdiv"><option value="0">Cualquiera</option><option value="1">≥ 1%</option><option value="2">≥ 2%</option><option value="3">≥ 3%</option></select>
+        <h3>P/E máximo</h3><select id="fpe"><option value="999">Cualquiera</option><option value="15">≤ 15</option><option value="20">≤ 20</option><option value="30">≤ 30</option></select>
+      </aside>
+      <section><div class="note" id="fshown" style="margin-bottom:10px"></div><div id="fgroups"></div></section>
+    </div>`;
+  $('fcap').value = String(F.cap === 1e10 ? '1e10' : F.cap === 2e9 ? '2e9' : F.cap === 5e10 ? '5e10' : '2e11'); $('fdiv').value = F.div; $('fpe').value = F.pe;
+  const counts = {}; UNIVERSE.forEach(r => counts[r.sector_es] = (counts[r.sector_es] || 0) + 1);
+  const drawSec = () => { $('fsec').innerHTML = SECTORS.map(s => `<label class="sec"><span style="color:inherit"><input type="checkbox" data-s="${esc(s)}" ${F.off.has(s) ? '' : 'checked'}> ${esc(s)}</span><span class="muted">${counts[s] || 0}</span></label>`).join('');
+    $('fsec').querySelectorAll('input').forEach(i => i.onchange = () => { i.checked ? F.off.delete(i.dataset.s) : F.off.add(i.dataset.s); drawTable(); }); };
+  $('fAll').onclick = () => { F.off.clear(); drawSec(); drawTable(); };
+  $('fNone').onclick = () => { SECTORS.forEach(s => F.off.add(s)); drawSec(); drawTable(); };
+  $('fDef').onclick = () => { F.off = new Set(SECTORS.filter(s => !DEFENSIVE.includes(s))); drawSec(); drawTable(); };
+  $('fq').oninput = e => { F.q = e.target.value; drawTable(); };
+  $('fcap').onchange = e => { F.cap = +e.target.value; drawTable(); };
+  $('fdiv').onchange = e => { F.div = +e.target.value; drawTable(); };
+  $('fpe').onchange = e => { F.pe = +e.target.value; drawTable(); };
+  drawSec(); drawTable();
+}
+const COLS = [['Ticker','symbol'], ['Empresa','name'], ['Precio','regularMarketPrice',1], ['Valor','marketCap',1], ['P/E','trailingPE',1], ['Dividendo','dividendYield',1], ['12 meses','fiftyTwoWeekChangePercent',1], ['', null]];
+function drawTable() {
+  const q = F.q.trim().toLowerCase();
+  const rows = UNIVERSE.filter(r => !F.off.has(r.sector_es) && (r.marketCap || 0) >= F.cap && (F.div === 0 || (r.dividendYield || 0) >= F.div)
+    && (F.pe === 999 || (r.trailingPE > 0 && r.trailingPE <= F.pe)) && (!q || r.symbol.toLowerCase().includes(q) || (r.name || '').toLowerCase().includes(q)));
+  rows.sort((a, b) => { const x = a[F.sortKey], y = b[F.sortKey]; if (x == null) return 1; if (y == null) return -1;
+    return (typeof x === 'string' ? x.localeCompare(y) : x - y) * F.sortDir; });
+  const by = {}; rows.forEach(r => (by[r.sector_es] ||= []).push(r));
+  $('fshown').textContent = `${rows.length} acciones en ${Object.keys(by).length} sectores`;
+  const head = '<tr>' + COLS.map(([t, k, n]) => `<th class="${n ? 'n' : ''}" ${k ? `data-k="${k}"` : ''}>${t}${k === F.sortKey ? (F.sortDir < 0 ? ' ↓' : ' ↑') : ''}</th>`).join('') + '</tr>';
+  const mine = new Set(MY.tickers), an = new Set(analysisList);
+  const shown = SECTORS.filter(s => by[s]);
+  $('fgroups').innerHTML = rows.length ? shown.map(s => `<details class="group card" ${shown.length <= 3 ? 'open' : ''}><summary>${esc(s)} <span>${by[s].length} acciones · abrir</span></summary>
+    <div class="scroll" style="margin-top:8px"><table><thead>${head}</thead><tbody>${by[s].slice(0, 300).map(r => `<tr>
+      <td class="tk">${esc(r.symbol)}</td><td class="nm">${esc(r.name)}</td><td class="n">${num(r.regularMarketPrice, 2)}</td><td class="n">${money(r.marketCap)}</td>
+      <td class="n">${num(r.trailingPE)}</td><td class="n">${r.dividendYield ? num(r.dividendYield, 2) + '%' : '–'}</td><td class="n">${pct(r.fiftyTwoWeekChangePercent)}</td>
+      <td class="act"><div class="acts"><button class="sm" data-my="${esc(r.symbol)}" ${mine.has(r.symbol) ? 'disabled' : ''}>${mine.has(r.symbol) ? '✓ Lista' : '+ Lista'}</button>
+          <button class="sm" data-ana="${esc(r.symbol)}" ${an.has(r.symbol) ? 'disabled' : ''}>${an.has(r.symbol) ? '✓ Analizar' : '+ Analizar'}</button></div></td></tr>`).join('')}
+    </tbody></table>${by[s].length > 300 ? `<div class="note">Se muestran 300 de ${by[s].length}; usa los filtros.</div>` : ''}</div></details>`).join('') : '<div class="card empty">Ninguna acción cumple los filtros.</div>';
+  $('fgroups').querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k;
+    F.sortDir = F.sortKey === k ? -F.sortDir : (k === 'symbol' || k === 'name' ? 1 : -1); F.sortKey = k; drawTable(); });
+  $('fgroups').querySelectorAll('[data-my]').forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = '✓ Lista'; setMy(await api.add(b.dataset.my)); });
+  $('fgroups').querySelectorAll('[data-ana]').forEach(b => b.onclick = () => { if (analysisList.length >= MAX) return; setAnalysis([...analysisList, b.dataset.ana]); b.disabled = true; b.textContent = '✓ Analizar'; });
+}
+
+// ---------- Análisis ----------
+function viewAnalysis() {
+  $('view').innerHTML = `
+    <h1>Análisis</h1><p class="sub">Busca y agrega acciones (hasta ${MAX}), luego analízalas con Buffett (calidad), Graham (seguridad) y Piotroski (alerta).</p>
+    <div class="card">${addBox('addAn', 'Buscar ticker para analizar (ej. PG)', 'Agregar')}
+      <div class="chips" id="chips"></div>
+      <div class="bar-row" style="margin-top:12px"><button class="pri" id="run">Analizar</button><button id="useMy">Agregar mi lista</button><button id="clear">Vaciar</button></div>
+    </div>
+    <div id="results"></div>`;
+  const drawChips = () => { $('chips').innerHTML = analysisList.length ? analysisList.map(t => `<span class="chip">${esc(t)}<button aria-label="Quitar ${esc(t)}" data-x="${esc(t)}">×</button></span>`).join('') : '<span class="note">Todavía no agregaste acciones.</span>';
+    $('chips').querySelectorAll('[data-x]').forEach(b => b.onclick = () => { setAnalysis(analysisList.filter(t => t !== b.dataset.x)); drawChips(); });
+    $('run').disabled = !analysisList.length; };
+  const add = () => { const t = $('addAn').value.trim().toUpperCase(); if (!t) return; setAnalysis([...analysisList, t]); $('addAn').value = ''; drawChips(); };
+  $('addAnBtn').onclick = add; $('addAn').onkeydown = e => { if (e.key === 'Enter') add(); };
+  $('useMy').onclick = () => { setAnalysis([...analysisList, ...MY.tickers]); drawChips(); };
+  $('clear').onclick = () => { setAnalysis([]); lastAnalysis = null; drawChips(); $('results').innerHTML = ''; };
+  $('run').onclick = async () => { $('run').disabled = true; $('results').innerHTML = `<div class="card busy">Analizando ${analysisList.length} acciones con los estados financieros de la SEC… la primera vez puede tardar unos segundos por acción.</div>`;
+    try { lastAnalysis = await api.analyze(analysisList); drawResults(); } catch (e) { $('results').innerHTML = `<div class="card empty">No se pudo analizar: ${esc(e.message)}</div>`; }
+    $('run').disabled = false; };
+  drawChips(); if (lastAnalysis) drawResults();
+}
+
+function drawResults() {
+  const { results, errors } = lastAnalysis;
+  $('results').innerHTML = `
+    ${results.length ? `<div class="card"><strong>Resumen</strong><div class="scroll"><table style="margin-top:6px"><thead><tr><th>Acción</th><th class="n">Buffett</th><th>Graham</th><th class="n">Piotroski</th><th>Veredicto</th></tr></thead><tbody>
+      ${results.map(r => `<tr><td><a href="#analisis" data-jump="${esc(r.ticker)}" class="tk">${esc(r.ticker)}</a> <span class="muted">${esc(r.name)}</span></td>
+        <td class="n">${r.buffett.score}/100</td><td><span class="badge ${r.graham.verdict === 'PASA' ? 'good' : 'bad'}">${esc(r.graham.verdict)}</span> <span class="muted">${r.graham.score}/${r.graham.max_score}</span></td>
+        <td class="n">${r.piotroski.score}/9</td><td><span class="badge ${verdictClass(r.verdict)}">${esc(r.verdict)}</span></td></tr>`).join('')}
+    </tbody></table></div></div>` : ''}
+    ${errors.length ? `<div class="card"><strong>No analizadas</strong><ul class="note">${errors.map(e => `<li><b>${esc(e.ticker)}</b>: ${esc(e.error)}</li>`).join('')}</ul></div>` : ''}
+    ${results.map(detailCard).join('')}`;
+  $('results').querySelectorAll('[data-jump]').forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById('d-' + a.dataset.jump)?.scrollIntoView({behavior:'smooth'}); });
+  results.forEach(r => drawChart(r));
+}
+
+function meterClass(v, good, mid) { return v >= good ? 'good' : v >= mid ? 'mid' : 'bad'; }
+function checks(list) { return `<ul>${list.map(c => `<li><span class="${c.passed ? 'ok' : c.passed === false ? 'no' : 'na'}">${c.passed ? '✓' : c.passed === false ? '✗' : '–'}</span><span>${esc(c.name)}: <span class="muted">${esc(c.detail)}</span></span></li>`).join('')}</ul>`; }
+function detailCard(r) {
+  const b = r.buffett, g = r.graham, p = r.piotroski, vc = verdictClass(r.verdict);
+  const gpct = g.max_score ? g.score / g.max_score * 100 : 0;
+  const colors = { good:'var(--good)', mid:'var(--mid)', bad:'var(--bad)' };
+  const bc = meterClass(b.score, 60, 40), gc = g.verdict === 'PASA' ? 'good' : 'bad', pc = p.score >= 6 ? 'good' : p.score <= 3 ? 'bad' : 'mid';
+  const h = r.history || [];
+  return `<div class="card detail d-${vc}" id="d-${esc(r.ticker)}">
+    <div class="dhead"><h2>${esc(r.ticker)} <span class="muted" style="font-size:15px;font-weight:500">${esc(r.name)}${r.sector_es ? ' · ' + esc(r.sector_es) : ''}</span></h2>
+      <span class="badge ${vc}" style="font-size:13px">${esc(r.verdict)}</span></div>
+    <div class="note">Precio ${num(r.price, 2)} USD · último 10-K: año fiscal ${r.last_year}</div>
+    <div class="scores">
+      <div class="score"><h4>Buffett · calidad <span>${b.score}/100</span></h4><div class="meter"><i style="width:${b.score}%;background:${colors[bc]}"></i></div>${checks(b.checks)}</div>
+      <div class="score"><h4>Graham · seguridad <span>${esc(g.verdict)} ${g.score}/${g.max_score}</span></h4><div class="meter"><i style="width:${gpct}%;background:${colors[gc]}"></i></div>${checks(g.checks)}</div>
+      <div class="score"><h4>Piotroski · alerta <span>${p.score}/9 ${esc(p.verdict)}</span></h4><div class="meter"><i style="width:${p.score/9*100}%;background:${colors[pc]}"></i></div>${checks(p.checks)}</div>
+    </div>
+    ${h.length ? `<div class="hist">
+      <div class="scroll"><table><thead><tr><th>Año</th><th class="n">Ventas</th><th class="n">Ganancia</th><th class="n">Margen</th><th class="n">FCF</th><th class="n">BPA</th><th class="n">Deuda LP</th></tr></thead><tbody>
+        ${h.slice().reverse().map(y => `<tr><td>${y.year}</td><td class="n">${big(y.revenue)}</td><td class="n ${y.net_income < 0 ? 'neg' : ''}">${big(y.net_income)}</td>
+          <td class="n">${y.net_margin == null ? '–' : (y.net_margin*100).toFixed(1) + '%'}</td><td class="n ${y.fcf < 0 ? 'neg' : ''}">${big(y.fcf)}</td>
+          <td class="n">${num(y.eps, 2)}</td><td class="n">${big(y.long_term_debt)}</td></tr>`).join('')}
+      </tbody></table><div class="note">Cifras en miles de millones USD salvo indicación.</div></div>
+      <div><strong style="font-size:14px">Ganancia neta y flujo de caja libre</strong>
+        <div class="legend" style="margin:4px 0"><span><i class="dot" style="background:var(--accent)"></i>Ganancia neta</span><span><i class="dot" style="background:var(--good)"></i>Flujo de caja libre</span></div>
+        <div class="fig"><svg id="c-${esc(r.ticker)}" role="img" aria-label="Ganancia neta y flujo de caja libre por año"></svg></div></div>
+    </div>` : ''}
+  </div>`;
+}
+function drawChart(r) {
+  const s = document.getElementById('c-' + r.ticker); if (!s) return;
+  const h = (r.history || []).filter(y => y.net_income != null || y.fcf != null);
+  const draw = () => {
+    const W = s.clientWidth, H = s.clientHeight; if (!W || !h.length) return;
+    const vals = h.flatMap(y => [y.net_income ?? 0, y.fcf ?? 0]);
+    const max = Math.max(0, ...vals), min = Math.min(0, ...vals), pad = 22, top = 8;
+    const y = v => top + (max - v) / ((max - min) || 1) * (H - top - pad);
+    const bw = (W - 10) / h.length, bar = Math.max(3, bw * 0.34);
+    let out = `<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" stroke-opacity=".25"/>`;
+    h.forEach((d, i) => { const x = 5 + i * bw + bw / 2;
+      [[d.net_income, 'var(--accent)', -bar - 1], [d.fcf, 'var(--good)', 1]].forEach(([v, c, off]) => { if (v == null) return;
+        const y0 = y(0), y1 = y(v); out += `<rect x="${x + off}" y="${Math.min(y0, y1)}" width="${bar}" height="${Math.max(1, Math.abs(y1 - y0))}" rx="2" fill="${v < 0 ? 'var(--bad)' : c}"/>`; });
+      if (W > 420 || i % 2 === 0) out += `<text x="${x}" y="${H - 6}" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".6">${String(d.year).slice(W > 420 ? 0 : 2)}</text>`; });
+    out += `<text x="2" y="${top + 10}" font-size="11" fill="currentColor" fill-opacity=".6">${big(max)}</text>`;
+    s.innerHTML = out; };
+  const ro = new ResizeObserver(draw); ro.observe(s);
+}
+
+// ---------- navegación ----------
+const VIEWS = { 'mis-acciones': viewMy, 'todas': viewAll, 'analisis': viewAnalysis };
+function route() { const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'mis-acciones';
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v)); VIEWS[v](); window.scrollTo(0, 0); }
+window.addEventListener('hashchange', route);
+(async () => {
+  try {
+    [UNIVERSE, MY] = await Promise.all([api.universe(), api.my()]);
+    BYSYM = Object.fromEntries(UNIVERSE.map(r => [r.symbol, r]));
+    $('allTickers').innerHTML = UNIVERSE.map(r => `<option value="${esc(r.symbol)}">${esc(r.name)}</option>`).join('');
+    setMy(MY); setAnalysis(analysisList);
+    if (STATIC && !HAD_LIST) setAnalysis(STATIC.defaultAnalysis);
+    if (STATIC) lastAnalysis = await api.analyze(analysisList);
+    route();
+  } catch (e) { $('view').innerHTML = `<div class="card empty">No se pudieron cargar los datos: ${esc(e.message)}</div>`; }
+})();
+}
+</script>
+</body>
+</html>

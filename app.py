@@ -1,8 +1,8 @@
 """Interfaz web: python app.py  →  http://127.0.0.1:5000
 
-/          Explorador: todas las acciones de EE. UU. agrupadas por sector (Yahoo Finance)
-/evaluar   Evalúa las seleccionadas con Buffett + Graham + Piotroski (SEC)
-/manual    Formulario manual: TICKER precio por línea
+Pantallas (menú lateral):  Mis acciones · Todas las acciones · Análisis
+API:  /api/universe  /api/my  /api/quotes  /api/analyze
+Rutas anteriores: /manual (formulario TICKER precio)
 """
 from __future__ import annotations
 
@@ -11,13 +11,15 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from flask import Flask, redirect, render_template, request, url_for
+from flask import Flask, jsonify, render_template, request
 
-from screener.core import evaluate_many
+from screener.core import evaluate_many, to_json
+from screener.portfolio import load_my, quote, save_my
 from screener.universe import SECTORS_ES, load_universe
 
 app = Flask(__name__)
 MAX_EVAL = 40
+_quote_cache: dict[str, dict] = {}
 
 
 def parse(raw: str) -> dict[str, float | None]:
@@ -41,32 +43,68 @@ def default_raw() -> str:
         return "\n".join(f"{r['ticker']} {r.get('price') or ''}".strip() for r in csv.DictReader(f))
 
 
-def render_explorer(rows, ts, eval_url="/evaluar", refresh_url="/?refresh=1"):
-    return render_template(
-        "explorer.html", total=len(rows), as_of=datetime.fromtimestamp(ts).strftime("%d/%m/%Y %H:%M"),
-        rows_json=json.dumps(rows).replace("</", "<\\/"), sectors_json=json.dumps(list(SECTORS_ES.values())),
-        max_eval=MAX_EVAL, eval_url=eval_url, refresh_url=refresh_url)
+def quotes_for(tickers: list[str]) -> dict[str, dict]:
+    universe = {r["symbol"]: r for r in load_universe()[0]}
+    out = {}
+    for t in tickers:
+        if t in universe:
+            out[t] = universe[t]
+        else:
+            if t not in _quote_cache:
+                q = quote(t)
+                if q:
+                    _quote_cache[t] = q
+            if t in _quote_cache:
+                out[t] = _quote_cache[t]
+    return out
+
+
+def analyze(tickers: list[str]) -> dict:
+    tickers = [t.upper() for t in tickers][:MAX_EVAL]
+    qs = quotes_for(tickers)
+    rows, errors = evaluate_many({t: (qs.get(t) or {}).get("regularMarketPrice") for t in tickers})
+    for r in rows:
+        r["sector_es"] = (qs.get(r["ticker"]) or {}).get("sector_es")
+    return {"results": [to_json(r) for r in rows], "errors": [{"ticker": t, "error": e} for t, e in errors]}
 
 
 @app.route("/")
-def explorer():
+def home():
+    rows, ts = load_universe()
+    return render_template("app.html", static_data=None, sectors_json=json.dumps(list(SECTORS_ES.values())),
+                           max_eval=MAX_EVAL, as_of=datetime.fromtimestamp(ts).strftime("%d/%m/%Y %H:%M"))
+
+
+@app.get("/api/universe")
+def api_universe():
     rows, ts = load_universe(refresh=request.args.get("refresh") == "1")
-    if request.args.get("refresh") == "1":
-        return redirect(url_for("explorer"))
-    return render_explorer(rows, ts)
+    return jsonify({"rows": rows, "ts": ts})
 
 
-@app.route("/evaluar", methods=["POST"])
-def evaluate_selected():
-    tickers = request.form.get("tickers", "").split()[:MAX_EVAL]
-    universe = {r["symbol"]: r for r in load_universe()[0]}
-    prices = {t: (universe.get(t) or {}).get("regularMarketPrice") for t in tickers}
-    rows, errors = evaluate_many(prices)
-    for r in rows:
-        r["sector_es"] = (universe.get(r["ticker"]) or {}).get("sector_es")
-    raw = "\n".join(f"{t} {p or ''}".strip() for t, p in prices.items())
-    return render_template("index.html", raw=raw, rows=rows, errors=errors, show_form=True,
-                           as_of=datetime.now().strftime("%d/%m/%Y"), back=True)
+@app.get("/api/my")
+def api_my_get():
+    tickers = load_my()
+    return jsonify({"tickers": tickers, "quotes": quotes_for(tickers)})
+
+
+@app.post("/api/my")
+def api_my_add():
+    t = (request.json or {}).get("ticker", "").upper().strip()
+    tickers = load_my()
+    if t and t not in tickers:
+        tickers = save_my(tickers + [t])
+    return jsonify({"tickers": tickers, "quotes": quotes_for(tickers)})
+
+
+@app.delete("/api/my/<ticker>")
+def api_my_remove(ticker):
+    tickers = save_my([t for t in load_my() if t != ticker.upper()])
+    return jsonify({"tickers": tickers, "quotes": quotes_for(tickers)})
+
+
+@app.post("/api/analyze")
+def api_analyze():
+    return jsonify(analyze((request.json or {}).get("tickers", [])))
 
 
 @app.route("/manual", methods=["GET", "POST"])

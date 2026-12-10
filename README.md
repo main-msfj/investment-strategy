@@ -26,16 +26,19 @@ python -m screener --file tickers.csv --out resultados.csv --md reporte.md
 
 ```bash
 pip install -r requirements.txt
+export SEC_USER_AGENT="Tu Nombre tu@correo.com"
 python app.py          # abre http://127.0.0.1:5000
 ```
 
-**Explorador (`/`)**: unas 2,000 acciones de EE. UU. (NYSE y Nasdaq, valor ≥ 2 mil millones USD) descargadas de Yahoo Finance y agrupadas en 11 sectores. Filtra por sector (Tecnología viene apagada), tamaño, dividendo y P/E; ordena con clic en cada columna. Marca hasta 40 y presiona **Evaluar seleccionadas** para pasarlas por Buffett, Graham y Piotroski con el precio actual de Yahoo. El universo se guarda en caché 24 horas (`?refresh=1` lo actualiza).
+La app tiene un menú lateral con tres pantallas:
 
-**Manual (`/manual`)**: escribe un ticker y su precio por línea (`PG 174.5`) y presiona **Evaluar**. Cada fila muestra el puntaje Buffett, el resultado de Graham, el F-Score de Piotroski y el veredicto. "Ver cada chequeo" despliega el detalle.
+- **Mis acciones**: tu lista de seguimiento, con precio, cambio del día, 12 meses, P/E, dividendo y la mezcla por sector. Agrega o quita tickers; se guarda en `data/mis_acciones.json` (no se sube a git).
+- **Todas las acciones**: unas 2,000 acciones de EE. UU. (NYSE y Nasdaq, ≥ 2 mil millones USD) de Yahoo Finance, agrupadas en 11 sectores. Filtra por sector, tamaño, dividendo y P/E, ordena por columna y usa **+ Lista** o **+ Analizar** en cada fila. El universo se guarda en caché 24 horas.
+- **Análisis**: busca y agrega hasta 40 tickers (o toda tu lista) y presiona **Analizar**. Muestra un resumen y, por cada acción, el detalle de Buffett, Graham y Piotroski, una tabla de 10 años (ventas, ganancia, margen, FCF, BPA, deuda) y un gráfico de ganancia vs. flujo de caja libre.
 
-HTML estáticos sin servidor: `python export_html.py tickers.csv resultados.html "10 dic 2026"` y `python export_explorer.py explorador.html`.
+`/manual` mantiene el formulario simple de `TICKER precio`.
 
-> Para evaluar acciones que no están en `KNOWN_CIKS`, el programa descarga la lista de empresas de www.sec.gov, que exige `SEC_USER_AGENT` con nombre y correo.
+Versión sin servidor (datos incrustados, la lista se guarda en el navegador): `python export_app.py app_preview.html`.
 
 `tickers.csv` tiene dos columnas: `ticker,price`. Copia los precios de eToro. Si dejas el precio vacío y tienes `yfinance` instalado (`pip install yfinance`), lo busca solo.
 

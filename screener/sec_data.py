@@ -21,10 +21,10 @@ KNOWN_CIKS = {
     "BRK.B": 1067983, "BRK-B": 1067983, "CB": 896159, "DUK": 1326160,
     "COR": 1140859, "CAH": 721371, "ISRG": 1035267, "NVDA": 1045810,
     "AMZN": 1018724, "MSFT": 789019, "MRVL": 1835632, "VST": 1692819,
-    "SPCX": 1181412,
+    "SPCX": 1181412, "NVO": 353278,
 }
 
-KNOWN_ETFS = {"XLP", "XLU", "XLY", "SCHD", "VIG", "VOO", "VYM", "SPY", "QQQ", "VTI", "SHAZ"}
+KNOWN_ETFS = {"XLP", "XLU", "XLY", "SCHD", "VIG", "VOO", "VYM", "SPY", "QQQ", "VTI"}
 
 # Acciones de clase B cuyo BPA/acciones se reportan en equivalentes de clase A.
 SHARE_CLASS_FACTOR = {"BRK.B": 1500, "BRK-B": 1500}

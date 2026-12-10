@@ -26,7 +26,7 @@ UNIVERSE_FILE = CACHE_DIR / "universe.json"
 MAX_AGE_HOURS = 24
 
 FIELDS = ("symbol", "longName", "shortName", "marketCap", "regularMarketPrice", "trailingPE", "forwardPE",
-          "dividendYield", "fiftyTwoWeekChangePercent", "priceToBook", "averageAnalystRating", "exchange")
+          "dividendYield", "fiftyTwoWeekChangePercent", "priceToBook", "averageAnalystRating", "exchange", "regularMarketChangePercent")
 
 
 def fetch_universe(min_market_cap: float = 2e9) -> list[dict]:
@@ -48,6 +48,7 @@ def fetch_universe(min_market_cap: float = 2e9) -> list[dict]:
                 row = {k: x.get(k) for k in FIELDS}
                 row["name"] = row.pop("longName") or row.pop("shortName", None) or row["symbol"]
                 row.pop("shortName", None)
+                row["dayChangePercent"] = row.pop("regularMarketChangePercent", None)
                 row["sector"] = sector
                 row["sector_es"] = SECTORS_ES[sector]
                 rows.append(row)
