@@ -12,7 +12,7 @@ from screener.universe import SECTORS_ES, load_universe
 dst = sys.argv[1] if len(sys.argv) > 1 else "app_preview.html"
 rows, ts = load_universe()
 my = load_my()
-extra = ["KO", "PG", "WMT", "JNJ", "MCK", "BRK.B", "CB", "DUK", "CAH", "LMT", "RTX", "GD", "NOC", "GE", "CAT", "DE", "HON", "ETN"]
+extra = ["KO", "PG", "WMT", "JNJ", "MCK", "BRK.B", "CB", "DUK", "CAH", "LMT", "RTX", "GD", "NOC", "GE", "CAT", "DE", "HON", "ETN", "MAS", "HPQ", "SEIC", "ALL", "THG", "EG"]
 an = analyze(list(dict.fromkeys(my + extra)))
 static = {
     "universe": rows,
