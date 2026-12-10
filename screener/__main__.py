@@ -10,8 +10,7 @@ import argparse
 import csv
 import sys
 
-from .sec_data import SHARE_CLASS_FACTOR, annual_financials
-from .strategies import buffett, final_verdict, graham, piotroski
+from .core import evaluate
 
 
 def load_prices(args) -> tuple[list[str], dict[str, float]]:
@@ -38,14 +37,6 @@ def load_prices(args) -> tuple[list[str], dict[str, float]]:
         except Exception:
             pass
     return list(dict.fromkeys(tickers)), prices
-
-
-def evaluate(ticker: str, price: float | None) -> dict:
-    name, d = annual_financials(ticker)
-    eq_price = price * SHARE_CLASS_FACTOR.get(ticker, 1) if price else None
-    g, b, p = graham(d, eq_price), buffett(d, eq_price), piotroski(d)
-    return {"ticker": ticker, "name": name, "price": price, "graham": g, "buffett": b,
-            "piotroski": p, "verdict": final_verdict(g, b, p), "last_year": max(d["net_income"] or [0])}
 
 
 def main(argv=None) -> int:

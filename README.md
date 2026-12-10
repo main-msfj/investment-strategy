@@ -22,6 +22,17 @@ python -m screener PG KO --price PG=174.5 --price KO=96.3 --detail   # cada cheq
 python -m screener --file tickers.csv --out resultados.csv --md reporte.md
 ```
 
+### Interfaz web (Flask)
+
+```bash
+pip install -r requirements.txt
+python app.py          # abre http://127.0.0.1:5000
+```
+
+Escribe un ticker y su precio por línea (`PG 174.5`) y presiona **Evaluar**. Cada fila muestra el puntaje Buffett, el resultado de Graham, el F-Score de Piotroski y el veredicto. "Ver cada chequeo" despliega el detalle.
+
+Para generar un HTML estático sin servidor: `python export_html.py tickers.csv resultados.html "10 dic 2026"`.
+
 `tickers.csv` tiene dos columnas: `ticker,price`. Copia los precios de eToro. Si dejas el precio vacío y tienes `yfinance` instalado (`pip install yfinance`), lo busca solo.
 
 ## Qué mide cada estrategia

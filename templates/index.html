@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evaluador de acciones · Buffett + Graham + Piotroski</title>
+<meta name="claude:search" content="Tabla que califica acciones con tres estrategias de inversión: puntaje de calidad estilo Buffett, filtro de seguridad de Graham y F-Score de Piotroski. Cada fila muestra barras de puntaje, insignias de colores y un veredicto, con el detalle de cada chequeo desplegable. Es un evaluador o screener de acciones.">
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1f; --muted:#6b6b70; --line:#e4e4e0;
+          --good:#1a7f4b; --good-bg:#e3f4ea; --mid:#9a6700; --mid-bg:#fbf0d9; --bad:#b42318; --bad-bg:#fde8e6; --accent:#2b5fd9; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#151517; --card:#1f1f22; --ink:#ececef; --muted:#9a9aa2; --line:#2e2e33;
+            --good:#5cd18f; --good-bg:#16301f; --mid:#e0b04f; --mid-bg:#33290f; --bad:#ff7b6e; --bad-bg:#3a1714; --accent:#7fa2ff; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:1080px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:18px; }
+  form { display:grid; grid-template-columns:1fr auto; gap:12px; align-items:end; }
+  textarea { width:100%; min-height:110px; font:14px ui-monospace,Menlo,monospace; padding:10px; border-radius:8px;
+             border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+  label { font-weight:600; display:block; margin-bottom:6px; }
+  .hint { color:var(--muted); font-size:13px; margin-top:4px; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:11px 20px; font-weight:600; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600; }
+  td.num { font-variant-numeric:tabular-nums; }
+  .tk { font-weight:700; }
+  .nm { color:var(--muted); font-size:13px; }
+  .bar { width:110px; height:8px; background:var(--line); border-radius:4px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:8px; }
+  .bar > span { display:block; height:100%; border-radius:4px; }
+  .badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap; }
+  .good { color:var(--good); background:var(--good-bg); } .good-fill { background:var(--good); }
+  .mid  { color:var(--mid);  background:var(--mid-bg);  } .mid-fill  { background:var(--mid); }
+  .bad  { color:var(--bad);  background:var(--bad-bg);  } .bad-fill  { background:var(--bad); }
+  details { margin:0; }
+  summary { cursor:pointer; color:var(--accent); font-size:13px; }
+  .detail { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; padding:6px 0 10px; }
+  .detail h4 { margin:6px 0; font-size:13px; }
+  .detail ul { margin:0; padding:0; list-style:none; font-size:13px; }
+  .detail li { padding:2px 0; }
+  .ok { color:var(--good); } .no { color:var(--bad); } .na { color:var(--muted); }
+  .errors li { color:var(--muted); }
+  .legend { display:flex; flex-wrap:wrap; gap:18px; font-size:13px; color:var(--muted); }
+  footer { color:var(--muted); font-size:12px; margin-top:24px; }
+  @media (max-width:760px) { form { grid-template-columns:1fr; } .detail { grid-template-columns:1fr; } .hide-sm { display:none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Evaluador de acciones</h1>
+  <p class="sub">Buffett (calidad) · Graham (seguridad) · Piotroski (alerta) — datos anuales de la SEC{% if as_of %} · precios del {{ as_of }}{% endif %}</p>
+
+  {% if show_form %}
+  <div class="card">
+    <form method="post">
+      <div>
+        <label for="tickers">Tickers y precio (uno por línea: <code>TICKER precio</code>)</label>
+        <textarea id="tickers" name="tickers">{{ raw }}</textarea>
+        <div class="hint">El precio es opcional pero necesario para medir si está cara. Cópialo de eToro.</div>
+      </div>
+      <button type="submit">Evaluar</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if rows %}
+  <div class="card">
+    <table>
+      <thead><tr>
+        <th>Acción</th><th class="hide-sm">Precio</th><th>Buffett</th><th>Graham</th><th>Piotroski</th><th>Veredicto</th>
+      </tr></thead>
+      <tbody>
+      {% for r in rows %}
+        {% set b = r.buffett %}{% set g = r.graham %}{% set p = r.piotroski %}
+        {% set bt = 'good' if b.score >= 60 else ('mid' if b.score >= 40 else 'bad') %}
+        {% set vt = 'good' if r.verdict.startswith('CANDIDATO') else ('mid' if r.verdict.startswith('BUENA') else 'bad') %}
+        <tr>
+          <td><span class="tk">{{ r.ticker }}</span><br><span class="nm">{{ r.name }} · 10-K {{ r.last_year }}</span></td>
+          <td class="num hide-sm">{{ '%.2f'|format(r.price) if r.price else 's/d' }}</td>
+          <td class="num"><span class="bar"><span class="{{ bt }}-fill" style="width:{{ b.score }}%"></span></span>{{ b.score }}</td>
+          <td><span class="badge {{ 'good' if g.verdict == 'PASA' else 'bad' }}">{{ g.verdict }}</span> <span class="nm">{{ g.score }}/{{ g.max_score }}</span></td>
+          <td><span class="badge {{ 'good' if p.verdict == 'SANA' else ('bad' if p.verdict == 'ALERTA' else 'mid') }}">{{ p.score }}/9</span></td>
+          <td><span class="badge {{ vt }}">{{ r.verdict }}</span></td>
+        </tr>
+        <tr><td colspan="6" style="padding-top:0">
+          <details><summary>Ver cada chequeo</summary>
+            <div class="detail">
+            {% for res in (b, g, p) %}
+              <div><h4>{{ res.strategy }}: {{ res.verdict }}</h4><ul>
+              {% for c in res.checks %}
+                <li><span class="{{ 'ok' if c.passed else ('no' if c.passed == False else 'na') }}">{{ '✓' if c.passed else ('✗' if c.passed == False else '–') }}</span> {{ c.name }}: <span class="nm">{{ c.detail }}</span></li>
+              {% endfor %}
+              </ul></div>
+            {% endfor %}
+            </div>
+          </details>
+        </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if errors %}
+  <div class="card"><strong>Omitidos</strong>
+    <ul class="errors">{% for t, e in errors %}<li><b>{{ t }}</b>: {{ e }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  <div class="legend">
+    <span><b>Buffett</b> 0–100: ≥ 60 es calidad</span>
+    <span><b>Graham</b>: pasa con ≥ 70% de las reglas que aplican</span>
+    <span><b>Piotroski</b> 0–9: ≥ 6 sana, ≤ 3 alerta</span>
+  </div>
+  <footer>No es asesoría financiera. Es un filtro para ordenar ideas, no una predicción.</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evaluador de acciones · Buffett + Graham + Piotroski</title>
+<meta name="claude:search" content="Tabla que califica acciones con tres estrategias de inversión: puntaje de calidad estilo Buffett, filtro de seguridad de Graham y F-Score de Piotroski. Cada fila muestra barras de puntaje, insignias de colores y un veredicto, con el detalle de cada chequeo desplegable. Es un evaluador o screener de acciones.">
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1f; --muted:#6b6b70; --line:#e4e4e0;
+          --good:#1a7f4b; --good-bg:#e3f4ea; --mid:#9a6700; --mid-bg:#fbf0d9; --bad:#b42318; --bad-bg:#fde8e6; --accent:#2b5fd9; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#151517; --card:#1f1f22; --ink:#ececef; --muted:#9a9aa2; --line:#2e2e33;
+            --good:#5cd18f; --good-bg:#16301f; --mid:#e0b04f; --mid-bg:#33290f; --bad:#ff7b6e; --bad-bg:#3a1714; --accent:#7fa2ff; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:1080px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:18px; }
+  form { display:grid; grid-template-columns:1fr auto; gap:12px; align-items:end; }
+  textarea { width:100%; min-height:110px; font:14px ui-monospace,Menlo,monospace; padding:10px; border-radius:8px;
+             border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+  label { font-weight:600; display:block; margin-bottom:6px; }
+  .hint { color:var(--muted); font-size:13px; margin-top:4px; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:11px 20px; font-weight:600; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600; }
+  td.num { font-variant-numeric:tabular-nums; }
+  .tk { font-weight:700; }
+  .nm { color:var(--muted); font-size:13px; }
+  .bar { width:110px; height:8px; background:var(--line); border-radius:4px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:8px; }
+  .bar > span { display:block; height:100%; border-radius:4px; }
+  .badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap; }
+  .good { color:var(--good); background:var(--good-bg); } .good-fill { background:var(--good); }
+  .mid  { color:var(--mid);  background:var(--mid-bg);  } .mid-fill  { background:var(--mid); }
+  .bad  { color:var(--bad);  background:var(--bad-bg);  } .bad-fill  { background:var(--bad); }
+  details { margin:0; }
+  summary { cursor:pointer; color:var(--accent); font-size:13px; }
+  .detail { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; padding:6px 0 10px; }
+  .detail h4 { margin:6px 0; font-size:13px; }
+  .detail ul { margin:0; padding:0; list-style:none; font-size:13px; }
+  .detail li { padding:2px 0; }
+  .ok { color:var(--good); } .no { color:var(--bad); } .na { color:var(--muted); }
+  .errors li { color:var(--muted); }
+  .legend { display:flex; flex-wrap:wrap; gap:18px; font-size:13px; color:var(--muted); }
+  footer { color:var(--muted); font-size:12px; margin-top:24px; }
+  @media (max-width:760px) { form { grid-template-columns:1fr; } .detail { grid-template-columns:1fr; } .hide-sm { display:none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Evaluador de acciones</h1>
+  <p class="sub">Buffett (calidad) · Graham (seguridad) · Piotroski (alerta) — datos anuales de la SEC · precios del 10 dic 2026</p>
+
+  
+
+  
+  <div class="card">
+    <table>
+      <thead><tr>
+        <th>Acción</th><th class="hide-sm">Precio</th><th>Buffett</th><th>Graham</th><th>Piotroski</th><th>Veredicto</th>
+      </tr></thead>
+      <tbody>
+      
+        
+        
+        
+        <tr>
+          <td><span class="tk">CB</span><br><span class="nm">CHUBB LIMITED · 10-K 2025</span></td>
+          <td class="num hide-sm">373.00</td>
+          <td class="num"><span class="bar"><span class="good-fill" style="width:83%"></span></span>83</td>
+          <td><span class="badge good">PASA</span> <span class="nm">6/6</span></td>
+          <td><span class="badge good">8/9</span></td>
+          <td><span class="badge good">CANDIDATO FUERTE</span></td>
+        </tr>
+        <tr><td colspan="6" style="padding-top:0">
+          <details><summary>Ver cada chequeo</summary>
+            <div class="detail">
+            
+              <div><h4>Buffett: CALIDAD</h4><ul>
+              
+                <li><span class="no">✗</span> ROIC promedio 5 años: <span class="nm">10.7% → 12/25</span></li>
+              
+                <li><span class="ok">✓</span> Margen estable: <span class="nm">margen prom. 14.5%, variación 0.23 → 10/15</span></li>
+              
+                <li><span class="ok">✓</span> Deuda baja: <span class="nm">1.6 años de ganancia → 15/15</span></li>
+              
+                <li><span class="ok">✓</span> Genera caja: <span class="nm">FCF positivo 5/5 años, FCF/ganancia 1.57 → 15/15</span></li>
+              
+                <li><span class="ok">✓</span> Ganancia que crece: <span class="nm">crecimiento anual 10.7% en 9 años → 15/15</span></li>
+              
+                <li><span class="ok">✓</span> Precio razonable: <span class="nm">rendimiento FCF 8.6% → 15/15</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Graham: PASA</h4><ul>
+              
+                <li><span class="ok">✓</span> Tamaño (ventas): <span class="nm">59.4 mil millones USD</span></li>
+              
+                <li><span class="na">–</span> Liquidez (activo/pasivo corriente): <span class="nm">no aplica (aseguradora/holding)</span></li>
+              
+                <li><span class="ok">✓</span> Deuda pagable con ganancias: <span class="nm">1.6 años de ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Ganancias 10 años: <span class="nm">10/10 años con ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Dividendo 10 años: <span class="nm">10/10 años con dividendo</span></li>
+              
+                <li><span class="ok">✓</span> Crecimiento BPA ~10 años: <span class="nm">174.7%</span></li>
+              
+                <li><span class="ok">✓</span> P/E sobre BPA de 3 años: <span class="nm">15.9</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Piotroski: SANA</h4><ul>
+              
+                <li><span class="ok">✓</span> Ganancia positiva (ROA &gt; 0): <span class="nm">4.2%</span></li>
+              
+                <li><span class="ok">✓</span> Flujo operativo positivo: <span class="nm">12.82 mm</span></li>
+              
+                <li><span class="ok">✓</span> ROA mejora: <span class="nm">4.0% → 4.2%</span></li>
+              
+                <li><span class="ok">✓</span> Caja &gt; ganancia contable: <span class="nm">calidad de la ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Deuda/activos baja o igual: <span class="nm">5.8% → 5.8%</span></li>
+              
+                <li><span class="na">–</span> Liquidez mejora: <span class="nm">no aplica</span></li>
+              
+                <li><span class="ok">✓</span> No emitió acciones nuevas: <span class="nm">408M → 402M</span></li>
+              
+                <li><span class="na">–</span> Margen bruto mejora: <span class="nm">no aplica</span></li>
+              
+                <li><span class="no">✗</span> Rotación de activos mejora: <span class="nm">0.24 → 0.24</span></li>
+              
+              </ul></div>
+            
+            </div>
+          </details>
+        </td></tr>
+      
+        
+        
+        
+        <tr>
+          <td><span class="tk">NVDA</span><br><span class="nm">NVIDIA CORP · 10-K 2025</span></td>
+          <td class="num hide-sm">132.82</td>
+          <td class="num"><span class="bar"><span class="good-fill" style="width:80%"></span></span>80</td>
+          <td><span class="badge good">PASA</span> <span class="nm">5/7</span></td>
+          <td><span class="badge mid">4/9</span></td>
+          <td><span class="badge good">CANDIDATO</span></td>
+        </tr>
+        <tr><td colspan="6" style="padding-top:0">
+          <details><summary>Ver cada chequeo</summary>
+            <div class="detail">
+            
+              <div><h4>Buffett: CALIDAD</h4><ul>
+              
+                <li><span class="ok">✓</span> ROIC promedio 5 años: <span class="nm">48.2% → 25/25</span></li>
+              
+                <li><span class="no">✗</span> Margen estable: <span class="nm">margen prom. 35.5%, variación 0.37 → 6/15</span></li>
+              
+                <li><span class="ok">✓</span> Deuda baja: <span class="nm">0.1 años de ganancia → 15/15</span></li>
+              
+                <li><span class="ok">✓</span> Genera caja: <span class="nm">FCF positivo 5/5 años, FCF/ganancia 0.85 → 15/15</span></li>
+              
+                <li><span class="ok">✓</span> Ganancia que crece: <span class="nm">crecimiento anual 60.8% en 9 años → 15/15</span></li>
+              
+                <li><span class="no">✗</span> Precio razonable: <span class="nm">rendimiento FCF 3.0% → 4/15</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Graham: PASA</h4><ul>
+              
+                <li><span class="ok">✓</span> Tamaño (ventas): <span class="nm">215.9 mil millones USD</span></li>
+              
+                <li><span class="ok">✓</span> Liquidez (activo/pasivo corriente): <span class="nm">3.91</span></li>
+              
+                <li><span class="ok">✓</span> Deuda pagable con ganancias: <span class="nm">0.1 años de ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Ganancias 10 años: <span class="nm">10/10 años con ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Dividendo 10 años: <span class="nm">10/10 años con dividendo</span></li>
+              
+                <li><span class="no">✗</span> Crecimiento BPA ~10 años: <span class="nm">-35.6%</span></li>
+              
+                <li><span class="no">✗</span> P/E sobre BPA de 3 años: <span class="nm">44.1</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Piotroski: NEUTRAL</h4><ul>
+              
+                <li><span class="ok">✓</span> Ganancia positiva (ROA &gt; 0): <span class="nm">107.6%</span></li>
+              
+                <li><span class="ok">✓</span> Flujo operativo positivo: <span class="nm">102.72 mm</span></li>
+              
+                <li><span class="no">✗</span> ROA mejora: <span class="nm">110.9% → 107.6%</span></li>
+              
+                <li><span class="no">✗</span> Caja &gt; ganancia contable: <span class="nm">calidad de la ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Deuda/activos baja o igual: <span class="nm">7.6% → 3.6%</span></li>
+              
+                <li><span class="no">✗</span> Liquidez mejora: <span class="nm">4.44 → 3.91</span></li>
+              
+                <li><span class="ok">✓</span> No emitió acciones nuevas: <span class="nm">24804M → 24514M</span></li>
+              
+                <li><span class="no">✗</span> Margen bruto mejora: <span class="nm">75.0% → 71.1%</span></li>
+              
+                <li><span class="no">✗</span> Rotación de activos mejora: <span class="nm">1.99 → 1.93</span></li>
+              
+              </ul></div>
+            
+            </div>
+          </details>
+        </td></tr>
+      
+        
+        
+        
+        <tr>
+          <td><span class="tk">MSFT</span><br><span class="nm">MICROSOFT CORP · 10-K 2026</span></td>
+          <td class="num hide-sm">457.89</td>
+          <td class="num"><span class="bar"><span class="good-fill" style="width:77%"></span></span>77</td>
+          <td><span class="badge good">PASA</span> <span class="nm">5/7</span></td>
+          <td><span class="badge good">6/9</span></td>
+          <td><span class="badge good">CANDIDATO FUERTE</span></td>
+        </tr>
+        <tr><td colspan="6" style="padding-top:0">
+          <details><summary>Ver cada chequeo</summary>
+            <div class="detail">
+            
+              <div><h4>Buffett: CALIDAD</h4><ul>
+              
+                <li><span class="ok">✓</span> ROIC promedio 5 años: <span class="nm">30.2% → 25/25</span></li>
+              
+                <li><span class="ok">✓</span> Margen estable: <span class="nm">margen prom. 32.3%, variación 0.21 → 10/15</span></li>
+              
+                <li><span class="ok">✓</span> Deuda baja: <span class="nm">0.3 años de ganancia → 15/15</span></li>
+              
+                <li><span class="ok">✓</span> Genera caja: <span class="nm">FCF positivo 5/5 años, FCF/ganancia 0.75 → 11/15</span></li>
+              
+                <li><span class="ok">✓</span> Ganancia que crece: <span class="nm">crecimiento anual 20.2% en 9 años → 15/15</span></li>
+              
+                <li><span class="no">✗</span> Precio razonable: <span class="nm">rendimiento FCF 2.0% → 0/15</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Graham: PASA</h4><ul>
+              
+                <li><span class="ok">✓</span> Tamaño (ventas): <span class="nm">331.8 mil millones USD</span></li>
+              
+                <li><span class="no">✗</span> Liquidez (activo/pasivo corriente): <span class="nm">1.23</span></li>
+              
+                <li><span class="ok">✓</span> Deuda pagable con ganancias: <span class="nm">0.3 años de ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Ganancias 10 años: <span class="nm">10/10 años con ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Dividendo 10 años: <span class="nm">10/10 años con dividendo</span></li>
+              
+                <li><span class="ok">✓</span> Crecimiento BPA ~10 años: <span class="nm">315.6%</span></li>
+              
+                <li><span class="no">✗</span> P/E sobre BPA de 3 años: <span class="nm">31.7</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Piotroski: SANA</h4><ul>
+              
+                <li><span class="ok">✓</span> Ganancia positiva (ROA &gt; 0): <span class="nm">21.6%</span></li>
+              
+                <li><span class="ok">✓</span> Flujo operativo positivo: <span class="nm">182.94 mm</span></li>
+              
+                <li><span class="ok">✓</span> ROA mejora: <span class="nm">19.9% → 21.6%</span></li>
+              
+                <li><span class="ok">✓</span> Caja &gt; ganancia contable: <span class="nm">calidad de la ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Deuda/activos baja o igual: <span class="nm">6.5% → 4.1%</span></li>
+              
+                <li><span class="no">✗</span> Liquidez mejora: <span class="nm">1.35 → 1.23</span></li>
+              
+                <li><span class="ok">✓</span> No emitió acciones nuevas: <span class="nm">7465M → 7453M</span></li>
+              
+                <li><span class="no">✗</span> Margen bruto mejora: <span class="nm">68.8% → 67.9%</span></li>
+              
+                <li><span class="no">✗</span> Rotación de activos mejora: <span class="nm">0.55 → 0.54</span></li>
+              
+              </ul></div>
+            
+            </div>
+          </details>
+        </td></tr>
+      
+        
+        
+        
+        <tr>
+          <td><span class="tk">PG</span><br><span class="nm">PROCTER &amp; GAMBLE Co · 10-K 2026</span></td>
+          <td class="num hide-sm">174.50</td>
+          <td class="num"><span class="bar"><span class="good-fill" style="width:72%"></span></span>72</td>
+          <td><span class="badge good">PASA</span> <span class="nm">5/7</span></td>
+          <td><span class="badge good">6/9</span></td>
+          <td><span class="badge good">CANDIDATO FUERTE</span></td>
+        </tr>
+        <tr><td colspan="6" style="padding-top:0">
+          <details><summary>Ver cada chequeo</summary>
+            <div class="detail">
+            
+              <div><h4>Buffett: CALIDAD</h4><ul>
+              
+                <li><span class="ok">✓</span> ROIC promedio 5 años: <span class="nm">22.9% → 25/25</span></li>
+              
+                <li><span class="no">✗</span> Margen estable: <span class="nm">margen prom. 17.2%, variación 0.25 → 6/15</span></li>
+              
+                <li><span class="ok">✓</span> Deuda baja: <span class="nm">1.5 años de ganancia → 15/15</span></li>
+              
+                <li><span class="ok">✓</span> Genera caja: <span class="nm">FCF positivo 5/5 años, FCF/ganancia 0.96 → 15/15</span></li>
+              
+                <li><span class="no">✗</span> Ganancia que crece: <span class="nm">crecimiento anual 0.5% en 9 años → 4/15</span></li>
+              
+                <li><span class="ok">✓</span> Precio razonable: <span class="nm">rendimiento FCF 3.6% → 8/15</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Graham: PASA</h4><ul>
+              
+                <li><span class="ok">✓</span> Tamaño (ventas): <span class="nm">87.0 mil millones USD</span></li>
+              
+                <li><span class="no">✗</span> Liquidez (activo/pasivo corriente): <span class="nm">0.68</span></li>
+              
+                <li><span class="ok">✓</span> Deuda pagable con ganancias: <span class="nm">1.5 años de ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Ganancias 10 años: <span class="nm">10/10 años con ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Dividendo 10 años: <span class="nm">10/10 años con dividendo</span></li>
+              
+                <li><span class="ok">✓</span> Crecimiento BPA ~10 años: <span class="nm">79.1%</span></li>
+              
+                <li><span class="no">✗</span> P/E sobre BPA de 3 años: <span class="nm">27.3</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Piotroski: SANA</h4><ul>
+              
+                <li><span class="ok">✓</span> Ganancia positiva (ROA &gt; 0): <span class="nm">12.8%</span></li>
+              
+                <li><span class="ok">✓</span> Flujo operativo positivo: <span class="nm">19.56 mm</span></li>
+              
+                <li><span class="no">✗</span> ROA mejora: <span class="nm">13.1% → 12.8%</span></li>
+              
+                <li><span class="ok">✓</span> Caja &gt; ganancia contable: <span class="nm">calidad de la ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Deuda/activos baja o igual: <span class="nm">20.0% → 18.1%</span></li>
+              
+                <li><span class="no">✗</span> Liquidez mejora: <span class="nm">0.70 → 0.68</span></li>
+              
+                <li><span class="ok">✓</span> No emitió acciones nuevas: <span class="nm">2454M → 2422M</span></li>
+              
+                <li><span class="no">✗</span> Margen bruto mejora: <span class="nm">51.2% → 50.2%</span></li>
+              
+                <li><span class="ok">✓</span> Rotación de activos mejora: <span class="nm">0.69 → 0.69</span></li>
+              
+              </ul></div>
+            
+            </div>
+          </details>
+        </td></tr>
+      
+        
+        
+        
+        <tr>
+          <td><span class="tk">COR</span><br><span class="nm">CENCORA, INC. · 10-K 2026</span></td>
+          <td class="num hide-sm">355.68</td>
+          <td class="num"><span class="bar"><span class="good-fill" style="width:70%"></span></span>70</td>
+          <td><span class="badge bad">NO PASA</span> <span class="nm">3/7</span></td>
+          <td><span class="badge good">7/9</span></td>
+          <td><span class="badge good">CANDIDATO</span></td>
+        </tr>
+        <tr><td colspan="6" style="padding-top:0">
+          <details><summary>Ver cada chequeo</summary>
+            <div class="detail">
+            
+              <div><h4>Buffett: CALIDAD</h4><ul>
+              
+                <li><span class="ok">✓</span> ROIC promedio 5 años: <span class="nm">95.2% → 25/25</span></li>
+              
+                <li><span class="no">✗</span> Margen estable: <span class="nm">margen prom. 0.4%, variación 1.90 → 0/15</span></li>
+              
+                <li><span class="no">✗</span> Deuda baja: <span class="nm">5.1 años de ganancia → 4/15</span></li>
+              
+                <li><span class="ok">✓</span> Genera caja: <span class="nm">FCF positivo 5/5 años, FCF/ganancia 1.69 → 15/15</span></li>
+              
+                <li><span class="ok">✓</span> Ganancia que crece: <span class="nm">crecimiento anual 28.5% en 9 años → 15/15</span></li>
+              
+                <li><span class="ok">✓</span> Precio razonable: <span class="nm">rendimiento FCF 5.6% → 11/15</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Graham: NO PASA</h4><ul>
+              
+                <li><span class="ok">✓</span> Tamaño (ventas): <span class="nm">337.4 mil millones USD</span></li>
+              
+                <li><span class="no">✗</span> Liquidez (activo/pasivo corriente): <span class="nm">0.94</span></li>
+              
+                <li><span class="no">✗</span> Deuda pagable con ganancias: <span class="nm">5.1 años de ganancia</span></li>
+              
+                <li><span class="no">✗</span> Ganancias 10 años: <span class="nm">9/10 años con ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Dividendo 10 años: <span class="nm">10/10 años con dividendo</span></li>
+              
+                <li><span class="ok">✓</span> Crecimiento BPA ~10 años: <span class="nm">153.1%</span></li>
+              
+                <li><span class="no">✗</span> P/E sobre BPA de 3 años: <span class="nm">31.9</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Piotroski: SANA</h4><ul>
+              
+                <li><span class="ok">✓</span> Ganancia positiva (ROA &gt; 0): <span class="nm">4.5%</span></li>
+              
+                <li><span class="ok">✓</span> Flujo operativo positivo: <span class="nm">4.79 mm</span></li>
+              
+                <li><span class="ok">✓</span> ROA mejora: <span class="nm">2.3% → 4.5%</span></li>
+              
+                <li><span class="ok">✓</span> Caja &gt; ganancia contable: <span class="nm">calidad de la ganancia</span></li>
+              
+                <li><span class="no">✗</span> Deuda/activos baja o igual: <span class="nm">9.8% → 12.7%</span></li>
+              
+                <li><span class="ok">✓</span> Liquidez mejora: <span class="nm">0.90 → 0.94</span></li>
+              
+                <li><span class="ok">✓</span> No emitió acciones nuevas: <span class="nm">195M → 194M</span></li>
+              
+                <li><span class="ok">✓</span> Margen bruto mejora: <span class="nm">3.6% → 4.1%</span></li>
+              
+                <li><span class="no">✗</span> Rotación de activos mejora: <span class="nm">4.79 → 4.41</span></li>
+              
+              </ul></div>
+            
+            </div>
+          </details>
+        </td></tr>
+      
+        
+        
+        
+        <tr>
+          <td><span class="tk">JNJ</span><br><span class="nm">Johnson &amp; Johnson · 10-K 2025</span></td>
+          <td class="num hide-sm">262.08</td>
+          <td class="num"><span class="bar"><span class="good-fill" style="width:70%"></span></span>70</td>
+          <td><span class="badge bad">NO PASA</span> <span class="nm">4/7</span></td>
+          <td><span class="badge mid">4/9</span></td>
+          <td><span class="badge mid">BUENA EMPRESA, REVISAR PRECIO/RIESGO</span></td>
+        </tr>
+        <tr><td colspan="6" style="padding-top:0">
+          <details><summary>Ver cada chequeo</summary>
+            <div class="detail">
+            
+              <div><h4>Buffett: CALIDAD</h4><ul>
+              
+                <li><span class="ok">✓</span> ROIC promedio 5 años: <span class="nm">23.4% → 25/25</span></li>
+              
+                <li><span class="no">✗</span> Margen estable: <span class="nm">margen prom. 21.4%, variación 0.45 → 0/15</span></li>
+              
+                <li><span class="ok">✓</span> Deuda baja: <span class="nm">1.6 años de ganancia → 15/15</span></li>
+              
+                <li><span class="ok">✓</span> Genera caja: <span class="nm">FCF positivo 5/5 años, FCF/ganancia 0.91 → 15/15</span></li>
+              
+                <li><span class="ok">✓</span> Ganancia que crece: <span class="nm">crecimiento anual 5.5% en 9 años → 8/15</span></li>
+              
+                <li><span class="ok">✓</span> Precio razonable: <span class="nm">rendimiento FCF 3.1% → 8/15</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Graham: NO PASA</h4><ul>
+              
+                <li><span class="ok">✓</span> Tamaño (ventas): <span class="nm">94.2 mil millones USD</span></li>
+              
+                <li><span class="no">✗</span> Liquidez (activo/pasivo corriente): <span class="nm">1.03</span></li>
+              
+                <li><span class="ok">✓</span> Deuda pagable con ganancias: <span class="nm">1.6 años de ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Ganancias 10 años: <span class="nm">10/10 años con ganancia</span></li>
+              
+                <li><span class="no">✗</span> Dividendo 10 años: <span class="nm">no paga dividendo</span></li>
+              
+                <li><span class="ok">✓</span> Crecimiento BPA ~10 años: <span class="nm">154.3%</span></li>
+              
+                <li><span class="no">✗</span> P/E sobre BPA de 3 años: <span class="nm">25.7</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Piotroski: NEUTRAL</h4><ul>
+              
+                <li><span class="ok">✓</span> Ganancia positiva (ROA &gt; 0): <span class="nm">14.9%</span></li>
+              
+                <li><span class="ok">✓</span> Flujo operativo positivo: <span class="nm">24.53 mm</span></li>
+              
+                <li><span class="ok">✓</span> ROA mejora: <span class="nm">8.4% → 14.9%</span></li>
+              
+                <li><span class="no">✗</span> Caja &gt; ganancia contable: <span class="nm">calidad de la ganancia</span></li>
+              
+                <li><span class="no">✗</span> Deuda/activos baja o igual: <span class="nm">17.0% → 19.8%</span></li>
+              
+                <li><span class="no">✗</span> Liquidez mejora: <span class="nm">1.11 → 1.03</span></li>
+              
+                <li><span class="ok">✓</span> No emitió acciones nuevas: <span class="nm">2429M → 2429M</span></li>
+              
+                <li><span class="no">✗</span> Margen bruto mejora: <span class="nm">69.1% → 67.9%</span></li>
+              
+                <li><span class="no">✗</span> Rotación de activos mejora: <span class="nm">0.53 → 0.52</span></li>
+              
+              </ul></div>
+            
+            </div>
+          </details>
+        </td></tr>
+      
+        
+        
+        
+        <tr>
+          <td><span class="tk">WMT</span><br><span class="nm">Walmart Inc. · 10-K 2025</span></td>
+          <td class="num hide-sm">125.10</td>
+          <td class="num"><span class="bar"><span class="good-fill" style="width:68%"></span></span>68</td>
+          <td><span class="badge bad">NO PASA</span> <span class="nm">4/7</span></td>
+          <td><span class="badge good">8/9</span></td>
+          <td><span class="badge good">CANDIDATO</span></td>
+        </tr>
+        <tr><td colspan="6" style="padding-top:0">
+          <details><summary>Ver cada chequeo</summary>
+            <div class="detail">
+            
+              <div><h4>Buffett: CALIDAD</h4><ul>
+              
+                <li><span class="ok">✓</span> ROIC promedio 5 años: <span class="nm">18.8% → 20/25</span></li>
+              
+                <li><span class="ok">✓</span> Margen estable: <span class="nm">margen prom. 2.4%, variación 0.22 → 10/15</span></li>
+              
+                <li><span class="ok">✓</span> Deuda baja: <span class="nm">1.8 años de ganancia → 15/15</span></li>
+              
+                <li><span class="ok">✓</span> Genera caja: <span class="nm">FCF positivo 5/5 años, FCF/ganancia 0.83 → 15/15</span></li>
+              
+                <li><span class="ok">✓</span> Ganancia que crece: <span class="nm">crecimiento anual 5.4% en 9 años → 8/15</span></li>
+              
+                <li><span class="no">✗</span> Precio razonable: <span class="nm">rendimiento FCF 1.5% → 0/15</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Graham: NO PASA</h4><ul>
+              
+                <li><span class="ok">✓</span> Tamaño (ventas): <span class="nm">713.2 mil millones USD</span></li>
+              
+                <li><span class="no">✗</span> Liquidez (activo/pasivo corriente): <span class="nm">0.79</span></li>
+              
+                <li><span class="ok">✓</span> Deuda pagable con ganancias: <span class="nm">1.8 años de ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Ganancias 10 años: <span class="nm">10/10 años con ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Dividendo 10 años: <span class="nm">10/10 años con dividendo</span></li>
+              
+                <li><span class="no">✗</span> Crecimiento BPA ~10 años: <span class="nm">-28.9%</span></li>
+              
+                <li><span class="no">✗</span> P/E sobre BPA de 3 años: <span class="nm">53.2</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Piotroski: SANA</h4><ul>
+              
+                <li><span class="ok">✓</span> Ganancia positiva (ROA &gt; 0): <span class="nm">8.4%</span></li>
+              
+                <li><span class="ok">✓</span> Flujo operativo positivo: <span class="nm">41.56 mm</span></li>
+              
+                <li><span class="ok">✓</span> ROA mejora: <span class="nm">7.7% → 8.4%</span></li>
+              
+                <li><span class="ok">✓</span> Caja &gt; ganancia contable: <span class="nm">calidad de la ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Deuda/activos baja o igual: <span class="nm">12.8% → 12.2%</span></li>
+              
+                <li><span class="no">✗</span> Liquidez mejora: <span class="nm">0.82 → 0.79</span></li>
+              
+                <li><span class="ok">✓</span> No emitió acciones nuevas: <span class="nm">8081M → 8022M</span></li>
+              
+                <li><span class="ok">✓</span> Margen bruto mejora: <span class="nm">24.9% → 24.9%</span></li>
+              
+                <li><span class="ok">✓</span> Rotación de activos mejora: <span class="nm">2.70 → 2.73</span></li>
+              
+              </ul></div>
+            
+            </div>
+          </details>
+        </td></tr>
+      
+        
+        
+        
+        <tr>
+          <td><span class="tk">MCK</span><br><span class="nm">McKESSON CORPORATION · 10-K 2025</span></td>
+          <td class="num hide-sm">1052.48</td>
+          <td class="num"><span class="bar"><span class="good-fill" style="width:62%"></span></span>62</td>
+          <td><span class="badge bad">NO PASA</span> <span class="nm">4/7</span></td>
+          <td><span class="badge good">6/9</span></td>
+          <td><span class="badge good">CANDIDATO</span></td>
+        </tr>
+        <tr><td colspan="6" style="padding-top:0">
+          <details><summary>Ver cada chequeo</summary>
+            <div class="detail">
+            
+              <div><h4>Buffett: CALIDAD</h4><ul>
+              
+                <li><span class="ok">✓</span> ROIC promedio 5 años: <span class="nm">1720.8% → 25/25</span></li>
+              
+                <li><span class="no">✗</span> Margen estable: <span class="nm">margen prom. 0.6%, variación 1.86 → 0/15</span></li>
+              
+                <li><span class="ok">✓</span> Deuda baja: <span class="nm">1.8 años de ganancia → 15/15</span></li>
+              
+                <li><span class="ok">✓</span> Genera caja: <span class="nm">FCF positivo 5/5 años, FCF/ganancia 1.83 → 15/15</span></li>
+              
+                <li><span class="no">✗</span> Ganancia que crece: <span class="nm">crecimiento anual -0.7% en 9 años → 0/15</span></li>
+              
+                <li><span class="ok">✓</span> Precio razonable: <span class="nm">rendimiento FCF 4.4% → 8/15</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Graham: NO PASA</h4><ul>
+              
+                <li><span class="ok">✓</span> Tamaño (ventas): <span class="nm">403.4 mil millones USD</span></li>
+              
+                <li><span class="no">✗</span> Liquidez (activo/pasivo corriente): <span class="nm">0.85</span></li>
+              
+                <li><span class="ok">✓</span> Deuda pagable con ganancias: <span class="nm">1.8 años de ganancia</span></li>
+              
+                <li><span class="no">✗</span> Ganancias 10 años: <span class="nm">9/10 años con ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Dividendo 10 años: <span class="nm">10/10 años con dividendo</span></li>
+              
+                <li><span class="ok">✓</span> Crecimiento BPA ~10 años: <span class="nm">272.5%</span></li>
+              
+                <li><span class="no">✗</span> P/E sobre BPA de 3 años: <span class="nm">36.5</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Piotroski: SANA</h4><ul>
+              
+                <li><span class="ok">✓</span> Ganancia positiva (ROA &gt; 0): <span class="nm">6.3%</span></li>
+              
+                <li><span class="ok">✓</span> Flujo operativo positivo: <span class="nm">6.16 mm</span></li>
+              
+                <li><span class="ok">✓</span> ROA mejora: <span class="nm">4.9% → 6.3%</span></li>
+              
+                <li><span class="ok">✓</span> Caja &gt; ganancia contable: <span class="nm">calidad de la ganancia</span></li>
+              
+                <li><span class="no">✗</span> Deuda/activos baja o igual: <span class="nm">7.5% → 7.9%</span></li>
+              
+                <li><span class="no">✗</span> Liquidez mejora: <span class="nm">0.90 → 0.85</span></li>
+              
+                <li><span class="ok">✓</span> No emitió acciones nuevas: <span class="nm">128M → 124M</span></li>
+              
+                <li><span class="no">✗</span> Margen bruto mejora: <span class="nm">3.7% → 3.6%</span></li>
+              
+                <li><span class="ok">✓</span> Rotación de activos mejora: <span class="nm">5.32 → 5.37</span></li>
+              
+              </ul></div>
+            
+            </div>
+          </details>
+        </td></tr>
+      
+        
+        
+        
+        <tr>
+          <td><span class="tk">ISRG</span><br><span class="nm">Intuitive Surgical, Inc. · 10-K 2025</span></td>
+          <td class="num hide-sm">412.63</td>
+          <td class="num"><span class="bar"><span class="good-fill" style="width:61%"></span></span>61</td>
+          <td><span class="badge bad">NO PASA</span> <span class="nm">3/6</span></td>
+          <td><span class="badge good">7/9</span></td>
+          <td><span class="badge good">CANDIDATO</span></td>
+        </tr>
+        <tr><td colspan="6" style="padding-top:0">
+          <details><summary>Ver cada chequeo</summary>
+            <div class="detail">
+            
+              <div><h4>Buffett: CALIDAD</h4><ul>
+              
+                <li><span class="no">✗</span> ROIC promedio 5 años: <span class="nm">13.8% → 12/25</span></li>
+              
+                <li><span class="ok">✓</span> Margen estable: <span class="nm">margen prom. 26.7%, variación 0.12 → 15/15</span></li>
+              
+                <li><span class="no">✗</span> Deuda baja: <span class="nm">deuda no reportada en formato estándar (revisar manualmente) → 8/15</span></li>
+              
+                <li><span class="ok">✓</span> Genera caja: <span class="nm">FCF positivo 5/5 años, FCF/ganancia 0.72 → 11/15</span></li>
+              
+                <li><span class="ok">✓</span> Ganancia que crece: <span class="nm">crecimiento anual 16.2% en 9 años → 15/15</span></li>
+              
+                <li><span class="no">✗</span> Precio razonable: <span class="nm">rendimiento FCF 1.7% → 0/15</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Graham: NO PASA</h4><ul>
+              
+                <li><span class="ok">✓</span> Tamaño (ventas): <span class="nm">10.1 mil millones USD</span></li>
+              
+                <li><span class="ok">✓</span> Liquidez (activo/pasivo corriente): <span class="nm">4.87</span></li>
+              
+                <li><span class="na">–</span> Deuda pagable con ganancias: <span class="nm">deuda no reportada en formato estándar</span></li>
+              
+                <li><span class="ok">✓</span> Ganancias 10 años: <span class="nm">10/10 años con ganancia</span></li>
+              
+                <li><span class="no">✗</span> Dividendo 10 años: <span class="nm">no paga dividendo</span></li>
+              
+                <li><span class="no">✗</span> Crecimiento BPA ~10 años: <span class="nm">-10.2%</span></li>
+              
+                <li><span class="no">✗</span> P/E sobre BPA de 3 años: <span class="nm">64.1</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Piotroski: SANA</h4><ul>
+              
+                <li><span class="ok">✓</span> Ganancia positiva (ROA &gt; 0): <span class="nm">15.2%</span></li>
+              
+                <li><span class="ok">✓</span> Flujo operativo positivo: <span class="nm">3.03 mm</span></li>
+              
+                <li><span class="ok">✓</span> ROA mejora: <span class="nm">15.0% → 15.2%</span></li>
+              
+                <li><span class="ok">✓</span> Caja &gt; ganancia contable: <span class="nm">calidad de la ganancia</span></li>
+              
+                <li><span class="na">–</span> Deuda/activos baja o igual: <span class="nm">deuda no reportada en formato estándar</span></li>
+              
+                <li><span class="ok">✓</span> Liquidez mejora: <span class="nm">4.07 → 4.87</span></li>
+              
+                <li><span class="ok">✓</span> No emitió acciones nuevas: <span class="nm">362M → 363M</span></li>
+              
+                <li><span class="no">✗</span> Margen bruto mejora: <span class="nm">67.5% → 66.0%</span></li>
+              
+                <li><span class="no">✗</span> Rotación de activos mejora: <span class="nm">0.54 → 0.54</span></li>
+              
+              </ul></div>
+            
+            </div>
+          </details>
+        </td></tr>
+      
+        
+        
+        
+        <tr>
+          <td><span class="tk">KO</span><br><span class="nm">COCA COLA CO · 10-K 2025</span></td>
+          <td class="num hide-sm">96.29</td>
+          <td class="num"><span class="bar"><span class="mid-fill" style="width:58%"></span></span>58</td>
+          <td><span class="badge good">PASA</span> <span class="nm">5/7</span></td>
+          <td><span class="badge good">7/9</span></td>
+          <td><span class="badge bad">NO CUMPLE</span></td>
+        </tr>
+        <tr><td colspan="6" style="padding-top:0">
+          <details><summary>Ver cada chequeo</summary>
+            <div class="detail">
+            
+              <div><h4>Buffett: NO</h4><ul>
+              
+                <li><span class="ok">✓</span> ROIC promedio 5 años: <span class="nm">16.2% → 20/25</span></li>
+              
+                <li><span class="no">✗</span> Margen estable: <span class="nm">margen prom. 20.6%, variación 0.32 → 6/15</span></li>
+              
+                <li><span class="ok">✓</span> Deuda baja: <span class="nm">3.7 años de ganancia → 9/15</span></li>
+              
+                <li><span class="ok">✓</span> Genera caja: <span class="nm">FCF positivo 5/5 años, FCF/ganancia 0.78 → 11/15</span></li>
+              
+                <li><span class="ok">✓</span> Ganancia que crece: <span class="nm">crecimiento anual 8.1% en 9 años → 11/15</span></li>
+              
+                <li><span class="no">✗</span> Precio razonable: <span class="nm">rendimiento FCF 1.3% → 0/15</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Graham: PASA</h4><ul>
+              
+                <li><span class="ok">✓</span> Tamaño (ventas): <span class="nm">47.9 mil millones USD</span></li>
+              
+                <li><span class="no">✗</span> Liquidez (activo/pasivo corriente): <span class="nm">1.46</span></li>
+              
+                <li><span class="ok">✓</span> Deuda pagable con ganancias: <span class="nm">3.7 años de ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Ganancias 10 años: <span class="nm">10/10 años con ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Dividendo 10 años: <span class="nm">10/10 años con dividendo</span></li>
+              
+                <li><span class="ok">✓</span> Crecimiento BPA ~10 años: <span class="nm">143.0%</span></li>
+              
+                <li><span class="no">✗</span> P/E sobre BPA de 3 años: <span class="nm">36.2</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Piotroski: SANA</h4><ul>
+              
+                <li><span class="ok">✓</span> Ganancia positiva (ROA &gt; 0): <span class="nm">13.0%</span></li>
+              
+                <li><span class="ok">✓</span> Flujo operativo positivo: <span class="nm">7.41 mm</span></li>
+              
+                <li><span class="ok">✓</span> ROA mejora: <span class="nm">10.9% → 13.0%</span></li>
+              
+                <li><span class="no">✗</span> Caja &gt; ganancia contable: <span class="nm">calidad de la ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Deuda/activos baja o igual: <span class="nm">42.1% → 40.2%</span></li>
+              
+                <li><span class="ok">✓</span> Liquidez mejora: <span class="nm">1.03 → 1.46</span></li>
+              
+                <li><span class="ok">✓</span> No emitió acciones nuevas: <span class="nm">4320M → 4313M</span></li>
+              
+                <li><span class="ok">✓</span> Margen bruto mejora: <span class="nm">61.1% → 61.6%</span></li>
+              
+                <li><span class="no">✗</span> Rotación de activos mejora: <span class="nm">0.48 → 0.48</span></li>
+              
+              </ul></div>
+            
+            </div>
+          </details>
+        </td></tr>
+      
+        
+        
+        
+        <tr>
+          <td><span class="tk">AMZN</span><br><span class="nm">AMAZON.COM, INC. · 10-K 2025</span></td>
+          <td class="num hide-sm">257.55</td>
+          <td class="num"><span class="bar"><span class="mid-fill" style="width:42%"></span></span>42</td>
+          <td><span class="badge bad">NO PASA</span> <span class="nm">2/7</span></td>
+          <td><span class="badge good">6/9</span></td>
+          <td><span class="badge bad">NO CUMPLE</span></td>
+        </tr>
+        <tr><td colspan="6" style="padding-top:0">
+          <details><summary>Ver cada chequeo</summary>
+            <div class="detail">
+            
+              <div><h4>Buffett: NO</h4><ul>
+              
+                <li><span class="no">✗</span> ROIC promedio 5 años: <span class="nm">14.4% → 12/25</span></li>
+              
+                <li><span class="no">✗</span> Margen estable: <span class="nm">margen prom. 4.9%, variación 0.67 → 0/15</span></li>
+              
+                <li><span class="ok">✓</span> Deuda baja: <span class="nm">1.2 años de ganancia → 15/15</span></li>
+              
+                <li><span class="no">✗</span> Genera caja: <span class="nm">FCF positivo 3/5 años, FCF/ganancia 0.32 → 0/15</span></li>
+              
+                <li><span class="ok">✓</span> Ganancia que crece: <span class="nm">crecimiento anual 47.4% en 9 años → 15/15</span></li>
+              
+                <li><span class="no">✗</span> Precio razonable: <span class="nm">rendimiento FCF 0.3% → 0/15</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Graham: NO PASA</h4><ul>
+              
+                <li><span class="ok">✓</span> Tamaño (ventas): <span class="nm">716.9 mil millones USD</span></li>
+              
+                <li><span class="no">✗</span> Liquidez (activo/pasivo corriente): <span class="nm">1.05</span></li>
+              
+                <li><span class="ok">✓</span> Deuda pagable con ganancias: <span class="nm">1.2 años de ganancia</span></li>
+              
+                <li><span class="no">✗</span> Ganancias 10 años: <span class="nm">9/10 años con ganancia</span></li>
+              
+                <li><span class="no">✗</span> Dividendo 10 años: <span class="nm">no paga dividendo</span></li>
+              
+                <li><span class="no">✗</span> Crecimiento BPA ~10 años: <span class="nm">-50.0%</span></li>
+              
+                <li><span class="no">✗</span> P/E sobre BPA de 3 años: <span class="nm">49.5</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Piotroski: SANA</h4><ul>
+              
+                <li><span class="ok">✓</span> Ganancia positiva (ROA &gt; 0): <span class="nm">12.4%</span></li>
+              
+                <li><span class="ok">✓</span> Flujo operativo positivo: <span class="nm">139.51 mm</span></li>
+              
+                <li><span class="ok">✓</span> ROA mejora: <span class="nm">11.2% → 12.4%</span></li>
+              
+                <li><span class="ok">✓</span> Caja &gt; ganancia contable: <span class="nm">calidad de la ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Deuda/activos baja o igual: <span class="nm">8.4% → 8.0%</span></li>
+              
+                <li><span class="no">✗</span> Liquidez mejora: <span class="nm">1.06 → 1.05</span></li>
+              
+                <li><span class="no">✗</span> No emitió acciones nuevas: <span class="nm">10721M → 10827M</span></li>
+              
+                <li><span class="ok">✓</span> Margen bruto mejora: <span class="nm">48.9% → 50.3%</span></li>
+              
+                <li><span class="no">✗</span> Rotación de activos mejora: <span class="nm">1.21 → 1.15</span></li>
+              
+              </ul></div>
+            
+            </div>
+          </details>
+        </td></tr>
+      
+        
+        
+        
+        <tr>
+          <td><span class="tk">BRK.B</span><br><span class="nm">BERKSHIRE HATHAWAY INC · 10-K 2025</span></td>
+          <td class="num hide-sm">570.25</td>
+          <td class="num"><span class="bar"><span class="mid-fill" style="width:42%"></span></span>42</td>
+          <td><span class="badge bad">NO PASA</span> <span class="nm">1/3</span></td>
+          <td><span class="badge mid">4/9</span></td>
+          <td><span class="badge bad">NO CUMPLE</span></td>
+        </tr>
+        <tr><td colspan="6" style="padding-top:0">
+          <details><summary>Ver cada chequeo</summary>
+            <div class="detail">
+            
+              <div><h4>Buffett: NO</h4><ul>
+              
+                <li><span class="no">✗</span> ROIC promedio 5 años: <span class="nm">10.5% → 12/25</span></li>
+              
+                <li><span class="no">✗</span> Margen estable: <span class="nm">margen prom. 17.4%, variación 0.70 → 0/15</span></li>
+              
+                <li><span class="no">✗</span> Deuda baja: <span class="nm">deuda no reportada en formato estándar (revisar manualmente) → 8/15</span></li>
+              
+                <li><span class="no">✗</span> Genera caja: <span class="nm">FCF positivo 5/5 años, FCF/ganancia 0.28 → 8/15</span></li>
+              
+                <li><span class="ok">✓</span> Ganancia que crece: <span class="nm">crecimiento anual 12.0% en 9 años → 15/15</span></li>
+              
+                <li><span class="no">✗</span> Precio razonable: <span class="nm">sin precio o sin acciones → 0/15</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Graham: NO PASA</h4><ul>
+              
+                <li><span class="ok">✓</span> Tamaño (ventas): <span class="nm">371.4 mil millones USD</span></li>
+              
+                <li><span class="na">–</span> Liquidez (activo/pasivo corriente): <span class="nm">no aplica (aseguradora/holding)</span></li>
+              
+                <li><span class="na">–</span> Deuda pagable con ganancias: <span class="nm">deuda no reportada en formato estándar</span></li>
+              
+                <li><span class="no">✗</span> Ganancias 10 años: <span class="nm">9/10 años con ganancia</span></li>
+              
+                <li><span class="no">✗</span> Dividendo 10 años: <span class="nm">no paga dividendo</span></li>
+              
+                <li><span class="na">–</span> Crecimiento BPA ~10 años: <span class="nm">pocos años de historia</span></li>
+              
+                <li><span class="na">–</span> P/E sobre BPA de 3 años: <span class="nm">sin precio</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Piotroski: NEUTRAL</h4><ul>
+              
+                <li><span class="ok">✓</span> Ganancia positiva (ROA &gt; 0): <span class="nm">5.8%</span></li>
+              
+                <li><span class="ok">✓</span> Flujo operativo positivo: <span class="nm">45.97 mm</span></li>
+              
+                <li><span class="no">✗</span> ROA mejora: <span class="nm">8.3% → 5.8%</span></li>
+              
+                <li><span class="no">✗</span> Caja &gt; ganancia contable: <span class="nm">calidad de la ganancia</span></li>
+              
+                <li><span class="na">–</span> Deuda/activos baja o igual: <span class="nm">deuda no reportada en formato estándar</span></li>
+              
+                <li><span class="na">–</span> Liquidez mejora: <span class="nm">no aplica</span></li>
+              
+                <li><span class="na">–</span> No emitió acciones nuevas: <span class="nm">s/d</span></li>
+              
+                <li><span class="na">–</span> Margen bruto mejora: <span class="nm">no aplica</span></li>
+              
+                <li><span class="no">✗</span> Rotación de activos mejora: <span class="nm">0.35 → 0.32</span></li>
+              
+              </ul></div>
+            
+            </div>
+          </details>
+        </td></tr>
+      
+        
+        
+        
+        <tr>
+          <td><span class="tk">MRVL</span><br><span class="nm">MARVELL TECHNOLOGY, INC · 10-K 2025</span></td>
+          <td class="num hide-sm">153.88</td>
+          <td class="num"><span class="bar"><span class="bad-fill" style="width:22%"></span></span>22</td>
+          <td><span class="badge bad">NO PASA</span> <span class="nm">2/6</span></td>
+          <td><span class="badge good">8/9</span></td>
+          <td><span class="badge bad">NO CUMPLE</span></td>
+        </tr>
+        <tr><td colspan="6" style="padding-top:0">
+          <details><summary>Ver cada chequeo</summary>
+            <div class="detail">
+            
+              <div><h4>Buffett: NO</h4><ul>
+              
+                <li><span class="no">✗</span> ROIC promedio 5 años: <span class="nm">0.1% → 0/25</span></li>
+              
+                <li><span class="no">✗</span> Margen estable: <span class="nm">margen prom. 5.4%, variación 5.00 → 0/15</span></li>
+              
+                <li><span class="no">✗</span> Deuda baja: <span class="nm">14.0 años de ganancia → 0/15</span></li>
+              
+                <li><span class="ok">✓</span> Genera caja: <span class="nm">FCF positivo 5/5 años, FCF/ganancia 0.52 → 11/15</span></li>
+              
+                <li><span class="ok">✓</span> Ganancia que crece: <span class="nm">crecimiento anual 9.1% en 6 años → 11/15</span></li>
+              
+                <li><span class="no">✗</span> Precio razonable: <span class="nm">rendimiento FCF 1.0% → 0/15</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Graham: NO PASA</h4><ul>
+              
+                <li><span class="ok">✓</span> Tamaño (ventas): <span class="nm">8.2 mil millones USD</span></li>
+              
+                <li><span class="ok">✓</span> Liquidez (activo/pasivo corriente): <span class="nm">2.01</span></li>
+              
+                <li><span class="no">✗</span> Deuda pagable con ganancias: <span class="nm">14.0 años de ganancia</span></li>
+              
+                <li><span class="no">✗</span> Ganancias 10 años: <span class="nm">2/7 años con ganancia</span></li>
+              
+                <li><span class="no">✗</span> Dividendo 10 años: <span class="nm">7/7 años con dividendo</span></li>
+              
+                <li><span class="na">–</span> Crecimiento BPA ~10 años: <span class="nm">pocos años de historia</span></li>
+              
+                <li><span class="no">✗</span> P/E sobre BPA de 3 años: <span class="nm">475.9</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Piotroski: SANA</h4><ul>
+              
+                <li><span class="ok">✓</span> Ganancia positiva (ROA &gt; 0): <span class="nm">13.2%</span></li>
+              
+                <li><span class="ok">✓</span> Flujo operativo positivo: <span class="nm">1.75 mm</span></li>
+              
+                <li><span class="ok">✓</span> ROA mejora: <span class="nm">-4.2% → 13.2%</span></li>
+              
+                <li><span class="no">✗</span> Caja &gt; ganancia contable: <span class="nm">calidad de la ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Deuda/activos baja o igual: <span class="nm">19.5% → 17.8%</span></li>
+              
+                <li><span class="ok">✓</span> Liquidez mejora: <span class="nm">1.54 → 2.01</span></li>
+              
+                <li><span class="ok">✓</span> No emitió acciones nuevas: <span class="nm">866M → 870M</span></li>
+              
+                <li><span class="ok">✓</span> Margen bruto mejora: <span class="nm">41.3% → 51.0%</span></li>
+              
+                <li><span class="ok">✓</span> Rotación de activos mejora: <span class="nm">0.27 → 0.41</span></li>
+              
+              </ul></div>
+            
+            </div>
+          </details>
+        </td></tr>
+      
+        
+        
+        
+        <tr>
+          <td><span class="tk">DUK</span><br><span class="nm">Duke Energy CORP · 10-K 2025</span></td>
+          <td class="num hide-sm">127.07</td>
+          <td class="num"><span class="bar"><span class="bad-fill" style="width:17%"></span></span>17</td>
+          <td><span class="badge bad">NO PASA</span> <span class="nm">4/7</span></td>
+          <td><span class="badge good">7/9</span></td>
+          <td><span class="badge bad">NO CUMPLE</span></td>
+        </tr>
+        <tr><td colspan="6" style="padding-top:0">
+          <details><summary>Ver cada chequeo</summary>
+            <div class="detail">
+            
+              <div><h4>Buffett: NO</h4><ul>
+              
+                <li><span class="no">✗</span> ROIC promedio 5 años: <span class="nm">4.6% → 0/25</span></li>
+              
+                <li><span class="no">✗</span> Margen estable: <span class="nm">margen prom. 12.0%, variación 0.27 → 6/15</span></li>
+              
+                <li><span class="no">✗</span> Deuda baja: <span class="nm">19.5 años de ganancia → 0/15</span></li>
+              
+                <li><span class="no">✗</span> Genera caja: <span class="nm">FCF positivo 1/5 años, FCF/ganancia -0.76 → 0/15</span></li>
+              
+                <li><span class="ok">✓</span> Ganancia que crece: <span class="nm">crecimiento anual 9.7% en 9 años → 11/15</span></li>
+              
+                <li><span class="no">✗</span> Precio razonable: <span class="nm">rendimiento FCF -1.7% → 0/15</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Graham: NO PASA</h4><ul>
+              
+                <li><span class="ok">✓</span> Tamaño (ventas): <span class="nm">31.7 mil millones USD</span></li>
+              
+                <li><span class="no">✗</span> Liquidez (activo/pasivo corriente): <span class="nm">0.55</span></li>
+              
+                <li><span class="no">✗</span> Deuda pagable con ganancias: <span class="nm">19.5 años de ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Ganancias 10 años: <span class="nm">10/10 años con ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Dividendo 10 años: <span class="nm">10/10 años con dividendo</span></li>
+              
+                <li><span class="ok">✓</span> Crecimiento BPA ~10 años: <span class="nm">38.6%</span></li>
+              
+                <li><span class="no">✗</span> P/E sobre BPA de 3 años: <span class="nm">24.5</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Piotroski: SANA</h4><ul>
+              
+                <li><span class="ok">✓</span> Ganancia positiva (ROA &gt; 0): <span class="nm">2.7%</span></li>
+              
+                <li><span class="ok">✓</span> Flujo operativo positivo: <span class="nm">12.33 mm</span></li>
+              
+                <li><span class="ok">✓</span> ROA mejora: <span class="nm">2.6% → 2.7%</span></li>
+              
+                <li><span class="ok">✓</span> Caja &gt; ganancia contable: <span class="nm">calidad de la ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Deuda/activos baja o igual: <span class="nm">41.0% → 40.9%</span></li>
+              
+                <li><span class="no">✗</span> Liquidez mejora: <span class="nm">0.67 → 0.55</span></li>
+              
+                <li><span class="no">✗</span> No emitió acciones nuevas: <span class="nm">772M → 777M</span></li>
+              
+                <li><span class="na">–</span> Margen bruto mejora: <span class="nm">no aplica</span></li>
+              
+                <li><span class="ok">✓</span> Rotación de activos mejora: <span class="nm">0.17 → 0.17</span></li>
+              
+              </ul></div>
+            
+            </div>
+          </details>
+        </td></tr>
+      
+        
+        
+        
+        <tr>
+          <td><span class="tk">VST</span><br><span class="nm">Vistra Corp. · 10-K 2025</span></td>
+          <td class="num hide-sm">137.04</td>
+          <td class="num"><span class="bar"><span class="bad-fill" style="width:11%"></span></span>11</td>
+          <td><span class="badge bad">NO PASA</span> <span class="nm">2/7</span></td>
+          <td><span class="badge good">6/9</span></td>
+          <td><span class="badge bad">NO CUMPLE</span></td>
+        </tr>
+        <tr><td colspan="6" style="padding-top:0">
+          <details><summary>Ver cada chequeo</summary>
+            <div class="detail">
+            
+              <div><h4>Buffett: NO</h4><ul>
+              
+                <li><span class="no">✗</span> ROIC promedio 5 años: <span class="nm">4.6% → 0/25</span></li>
+              
+                <li><span class="no">✗</span> Margen estable: <span class="nm">margen prom. 2.2%, variación 3.86 → 0/15</span></li>
+              
+                <li><span class="no">✗</span> Deuda baja: <span class="nm">10.0 años de ganancia → 0/15</span></li>
+              
+                <li><span class="no">✗</span> Genera caja: <span class="nm">FCF positivo 3/5 años, FCF/ganancia 1.62 → 8/15</span></li>
+              
+                <li><span class="no">✗</span> Ganancia que crece: <span class="nm">pérdidas o poca historia → 0/15</span></li>
+              
+                <li><span class="no">✗</span> Precio razonable: <span class="nm">rendimiento FCF 2.8% → 4/15</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Graham: NO PASA</h4><ul>
+              
+                <li><span class="ok">✓</span> Tamaño (ventas): <span class="nm">17.7 mil millones USD</span></li>
+              
+                <li><span class="no">✗</span> Liquidez (activo/pasivo corriente): <span class="nm">0.78</span></li>
+              
+                <li><span class="no">✗</span> Deuda pagable con ganancias: <span class="nm">10.0 años de ganancia</span></li>
+              
+                <li><span class="no">✗</span> Ganancias 10 años: <span class="nm">5/9 años con ganancia</span></li>
+              
+                <li><span class="no">✗</span> Dividendo 10 años: <span class="nm">7/9 años con dividendo</span></li>
+              
+                <li><span class="ok">✓</span> Crecimiento BPA ~10 años: <span class="nm">1000.0%</span></li>
+              
+                <li><span class="no">✗</span> P/E sobre BPA de 3 años: <span class="nm">32.2</span></li>
+              
+              </ul></div>
+            
+              <div><h4>Piotroski: SANA</h4><ul>
+              
+                <li><span class="ok">✓</span> Ganancia positiva (ROA &gt; 0): <span class="nm">2.5%</span></li>
+              
+                <li><span class="ok">✓</span> Flujo operativo positivo: <span class="nm">4.07 mm</span></li>
+              
+                <li><span class="no">✗</span> ROA mejora: <span class="nm">8.1% → 2.5%</span></li>
+              
+                <li><span class="ok">✓</span> Caja &gt; ganancia contable: <span class="nm">calidad de la ganancia</span></li>
+              
+                <li><span class="ok">✓</span> Deuda/activos baja o igual: <span class="nm">43.2% → 41.0%</span></li>
+              
+                <li><span class="no">✗</span> Liquidez mejora: <span class="nm">0.96 → 0.78</span></li>
+              
+                <li><span class="ok">✓</span> No emitió acciones nuevas: <span class="nm">353M → 346M</span></li>
+              
+                <li><span class="na">–</span> Margen bruto mejora: <span class="nm">no aplica</span></li>
+              
+                <li><span class="no">✗</span> Rotación de activos mejora: <span class="nm">0.52 → 0.47</span></li>
+              
+              </ul></div>
+            
+            </div>
+          </details>
+        </td></tr>
+      
+      </tbody>
+    </table>
+  </div>
+  
+
+  
+  <div class="card"><strong>Omitidos</strong>
+    <ul class="errors"><li><b>SPCX</b>: SPCX: menos de 3 años de reportes anuales (empresa nueva o solo reportes trimestrales); no se puede evaluar con estas estrategias.</li><li><b>XLP</b>: XLP es un ETF; el programa evalúa empresas individuales.</li></ul>
+  </div>
+  
+
+  <div class="legend">
+    <span><b>Buffett</b> 0–100: ≥ 60 es calidad</span>
+    <span><b>Graham</b>: pasa con ≥ 70% de las reglas que aplican</span>
+    <span><b>Piotroski</b> 0–9: ≥ 6 sana, ≤ 3 alerta</span>
+  </div>
+  <footer>No es asesoría financiera. Es un filtro para ordenar ideas, no una predicción.</footer>
+</main>
+</body>
+</html>
