@@ -36,6 +36,10 @@ La app tiene un menú lateral con tres pantallas:
 - **Todas las acciones**: unas 2,000 acciones de EE. UU. (NYSE y Nasdaq, ≥ 2 mil millones USD) de Yahoo Finance, agrupadas en 11 sectores. Filtra por sector, tamaño, dividendo y P/E, ordena por columna y usa **+ Lista** o **+ Analizar** en cada fila. El universo se guarda en caché 24 horas.
 - **Análisis**: busca y agrega hasta 40 tickers (o toda tu lista) y presiona **Analizar**. Muestra un resumen y, por cada acción, el detalle de Buffett, Graham y Piotroski, una tabla de 10 años (ventas, ganancia, margen, FCF, BPA, deuda) y un gráfico de ganancia vs. flujo de caja libre.
 
+- **Explicación del análisis**: cada métrica con qué mide, una analogía, para qué sirve y qué valor es bueno.
+
+**Volatilidad y stop-loss** (Mis acciones y Análisis): volatilidad anual, beta vs. S&P 500, peor caída del año y un stop-loss sugerido = precio − 3 × ATR(14), entre 8% y 35%. El análisis muestra además qué habría pasado en el último año con ese stop móvil. Los valores están en `screener/risk.py`.
+
 `/manual` mantiene el formulario simple de `TICKER precio`.
 
 Versión sin servidor (datos incrustados, la lista se guarda en el navegador): `python export_app.py app_preview.html`.

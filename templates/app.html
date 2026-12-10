@@ -80,6 +80,25 @@
   .note { font-size:13px; color:var(--muted); }
   .busy { color:var(--muted); padding:20px; }
   footer { color:var(--muted); font-size:12px; margin-top:20px; }
+  .tip { display:inline-grid; place-items:center; width:17px; height:17px; border-radius:50%; background:var(--chip); color:var(--accent);
+         font-size:11px; font-weight:700; cursor:help; position:relative; margin-left:5px; vertical-align:1px; text-transform:none; letter-spacing:0; }
+  .tip .tx { display:none; position:absolute; top:22px; left:-110px; width:250px; background:var(--side); color:#e9eef8; padding:10px 12px; border-radius:8px;
+             font-weight:400; font-size:13px; line-height:1.45; z-index:30; text-align:left; white-space:normal; box-shadow:0 6px 20px rgba(0,0,0,.25); }
+  th .tip .tx { left:auto; right:-8px; }
+  .tip:hover .tx, .tip:focus .tx { display:block; }
+  .risk { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:16px; margin:4px 0 16px; padding:14px; border-radius:10px; background:var(--bg); }
+  .rstats { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; }
+  .rstats div b { display:block; font-size:18px; } .rstats div span { font-size:12px; color:var(--muted); }
+  .stopbox { border-left:3px solid var(--bad); padding-left:12px; }
+  .stopbox b { font-size:20px; }
+  .spark { position:relative; height:110px; } .spark svg { position:absolute; inset:0; width:100%; height:100%; }
+  .xgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+  .xcard h3 { margin:0 0 2px; font-size:17px; } .xcard .grp { font-size:12px; color:var(--muted); margin-bottom:8px; }
+  .xcard p { margin:6px 0; font-size:14px; } .xcard .an { background:var(--chip); border-radius:8px; padding:8px 10px; }
+  .xcard .lbl { font-weight:700; }
+  .xnav { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  .xnav a { background:var(--card); border:1px solid var(--line); border-radius:999px; padding:5px 12px; text-decoration:none; color:var(--ink); font-size:14px; }
+  @media (max-width:900px) { .risk { grid-template-columns:1fr; } }
   @media (max-width:900px) { .layout2 { grid-template-columns:1fr; } .scores, .hist { grid-template-columns:1fr; } }
   @media (max-width:700px) {
     .shell { grid-template-columns:1fr; }
@@ -95,6 +114,7 @@
     <a href="#mis-acciones" data-v="mis-acciones">Mis acciones <span id="nMy">0</span></a>
     <a href="#todas" data-v="todas">Todas las acciones</a>
     <a href="#analisis" data-v="analisis">Análisis <span id="nAn">0</span></a>
+    <a href="#explicacion" data-v="explicacion">Explicación del análisis</a>
     <div class="foot">Datos: Yahoo Finance ({{ as_of }}) y SEC. No es asesoría financiera.</div>
   </nav>
   <main id="view"><div class="busy">Cargando…</div></main>
@@ -130,7 +150,7 @@ const api = {
     return (await fetch('/api/analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({tickers:list})})).json(); },
 };
 function staticMy(list) { const u = Object.fromEntries(STATIC.universe.map(r => [r.symbol, r])); const q = {};
-  list.forEach(t => { if (STATIC.quotes[t]) q[t] = STATIC.quotes[t]; else if (u[t]) q[t] = u[t]; }); return {tickers:list, quotes:q}; }
+  list.forEach(t => { if (STATIC.quotes[t]) q[t] = STATIC.quotes[t]; else if (u[t]) q[t] = u[t]; }); return {tickers:list, quotes:q, risk:STATIC.risk || {}}; }
 
 let UNIVERSE = [], BYSYM = {}, MY = {tickers:[], quotes:{}};
 const HAD_LIST = store.get('analysisList', null) !== null;
@@ -139,6 +159,15 @@ let lastAnalysis = null;
 const setAnalysis = l => { analysisList = [...new Set(l)].slice(0, MAX); store.set('analysisList', analysisList); $('nAn').textContent = analysisList.length; };
 const setMy = m => { MY = m; $('nMy').textContent = m.tickers.length; };
 
+const tip = t => `<span class="tip" tabindex="0" role="note" aria-label="Qué significa">?<span class="tx">${t}</span></span>`;
+const TIPS = {
+  pe: 'P/E = precio ÷ ganancia por acción. Cuántos años de ganancias actuales pagas por la acción. Menos de 15 suele ser barato y más de 30, caro. Compáralo siempre dentro del mismo sector.',
+  div: 'Rendimiento por dividendo = dinero que la empresa te paga al año ÷ precio. Un 3% significa 3 USD al año por cada 100 USD invertidos. Muy alto (más de 7%) puede ser una señal de problemas.',
+  cap: 'Valor de mercado = precio × número de acciones. Es lo que costaría comprar la empresa completa. Las empresas grandes suelen ser más estables.',
+  y12: 'Cuánto subió o bajó el precio en los últimos 12 meses.',
+  risk: 'Volatilidad anual: cuánto se mueve el precio normalmente. Bajo: menos de 20%. Medio: 20–35%. Alto: más de 35%.',
+  stop: 'Stop-loss sugerido: precio actual menos 3 veces su movimiento diario promedio (ATR), entre 8% y 35%. Si el precio cae hasta ahí, vendes para limitar la pérdida. En eToro puedes usarlo como stop-loss móvil.',
+};
 function verdictClass(v) { return v.startsWith('CANDIDATO') ? 'good' : v.startsWith('BUENA') ? 'mid' : 'bad'; }
 function addBox(id, label, btn) { return `<div class="bar-row"><input type="text" id="${id}" class="grow" list="allTickers" placeholder="${label}" autocomplete="off"><button class="pri" id="${id}Btn">${btn}</button></div>`; }
 
@@ -163,12 +192,14 @@ function viewMy() {
     <div class="card">${addBox('addMy', 'Agregar ticker (ej. KO)', 'Agregar')}</div>
     <div class="card">
       <div class="bar-row" style="justify-content:space-between;margin-bottom:6px"><strong>Lista</strong><button class="sm" id="anAll" ${rows.length ? '' : 'disabled'}>Analizar toda mi lista</button></div>
-      ${rows.length ? `<div class="scroll"><table><thead><tr><th>Ticker</th><th>Empresa</th><th>Sector</th><th class="n">Precio</th><th class="n">Hoy</th><th class="n">12 meses</th><th class="n">P/E</th><th class="n">Dividendo</th><th></th></tr></thead><tbody>
-      ${rows.map(r => `<tr><td class="tk">${esc(r.symbol)}</td><td class="nm">${esc(r.name)}</td>
+      ${rows.length ? `<div class="scroll"><table><thead><tr><th>Ticker</th><th>Empresa</th><th>Sector</th><th class="n">Precio</th><th class="n">Hoy</th><th class="n">12 meses</th><th class="n">P/E${tip(TIPS.pe)}</th><th class="n">Dividendo${tip(TIPS.div)}</th><th>Riesgo${tip(TIPS.risk)}</th><th class="n">Stop sugerido${tip(TIPS.stop)}</th><th></th></tr></thead><tbody>
+      ${rows.map(r => { const k = (MY.risk || {})[r.symbol]; return `<tr><td class="tk">${esc(r.symbol)}</td><td class="nm">${esc(r.name)}</td>
         <td><i class="dot" style="background:${COLORS[r.sector_es] || '#999'}"></i>${esc(r.sector_es || '–')}</td>
         <td class="n">${num(r.regularMarketPrice, 2)}</td><td class="n">${pct(r.dayChangePercent, 1)}</td><td class="n">${pct(r.fiftyTwoWeekChangePercent)}</td>
         <td class="n">${num(r.trailingPE)}</td><td class="n">${r.dividendYield ? num(r.dividendYield, 2) + '%' : '–'}</td>
-        <td><button class="sm" data-an="${esc(r.symbol)}">Analizar</button> <button class="sm" data-rm="${esc(r.symbol)}">Quitar</button></td></tr>`).join('')}
+        <td>${k ? `<span class="badge ${k.level === 'Bajo' ? 'good' : k.level === 'Medio' ? 'mid' : 'bad'}">${k.level}</span> <span class="muted">${(k.volatility*100).toFixed(0)}%</span>` : '–'}</td>
+        <td class="n">${k ? `${num(k.stop_price, 2)} <span class="muted">−${(k.stop_pct*100).toFixed(0)}%</span>` : '–'}</td>
+        <td class="act"><div class="acts"><button class="sm" data-an="${esc(r.symbol)}">Analizar</button><button class="sm" data-rm="${esc(r.symbol)}">Quitar</button></div></td></tr>`; }).join('')}
       </tbody></table></div>` : '<div class="empty">Tu lista está vacía. Agrega un ticker arriba o desde "Todas las acciones".</div>'}
     </div>`;
   const add = async () => { const t = $('addMy').value.trim().toUpperCase(); if (!t) return; $('addMyBtn').disabled = true; setMy(await api.add(t)); viewMy(); };
@@ -188,9 +219,9 @@ function viewAll() {
         <h3>Buscar</h3><input type="search" id="fq" placeholder="Ticker o nombre" value="${esc(F.q)}">
         <h3>Sectores</h3><div id="fsec"></div>
         <div class="bar-row" style="gap:6px;margin-top:6px"><button class="lnk" id="fAll">Todos</button>·<button class="lnk" id="fNone">Ninguno</button>·<button class="lnk" id="fDef">Solo defensivos</button></div>
-        <h3>Tamaño mínimo</h3><select id="fcap"><option value="2e9">2 mil millones</option><option value="1e10">10 mil millones</option><option value="5e10">50 mil millones</option><option value="2e11">200 mil millones</option></select>
-        <h3>Dividendo mínimo</h3><select id="fdiv"><option value="0">Cualquiera</option><option value="1">≥ 1%</option><option value="2">≥ 2%</option><option value="3">≥ 3%</option></select>
-        <h3>P/E máximo</h3><select id="fpe"><option value="999">Cualquiera</option><option value="15">≤ 15</option><option value="20">≤ 20</option><option value="30">≤ 30</option></select>
+        <h3>Tamaño mínimo${tip(TIPS.cap)}</h3><select id="fcap"><option value="2e9">2 mil millones</option><option value="1e10">10 mil millones</option><option value="5e10">50 mil millones</option><option value="2e11">200 mil millones</option></select>
+        <h3>Dividendo mínimo${tip(TIPS.div)}</h3><select id="fdiv"><option value="0">Cualquiera</option><option value="1">≥ 1%</option><option value="2">≥ 2%</option><option value="3">≥ 3%</option></select>
+        <h3>P/E máximo${tip(TIPS.pe)}</h3><select id="fpe"><option value="999">Cualquiera</option><option value="15">≤ 15</option><option value="20">≤ 20</option><option value="30">≤ 30</option></select>
       </aside>
       <section><div class="note" id="fshown" style="margin-bottom:10px"></div><div id="fgroups"></div></section>
     </div>`;
@@ -207,7 +238,7 @@ function viewAll() {
   $('fpe').onchange = e => { F.pe = +e.target.value; drawTable(); };
   drawSec(); drawTable();
 }
-const COLS = [['Ticker','symbol'], ['Empresa','name'], ['Precio','regularMarketPrice',1], ['Valor','marketCap',1], ['P/E','trailingPE',1], ['Dividendo','dividendYield',1], ['12 meses','fiftyTwoWeekChangePercent',1], ['', null]];
+const COLS = [['Ticker','symbol'], ['Empresa','name'], ['Precio','regularMarketPrice',1], ['Valor','marketCap',1,'cap'], ['P/E','trailingPE',1,'pe'], ['Dividendo','dividendYield',1,'div'], ['12 meses','fiftyTwoWeekChangePercent',1,'y12'], ['', null]];
 function drawTable() {
   const q = F.q.trim().toLowerCase();
   const rows = UNIVERSE.filter(r => !F.off.has(r.sector_es) && (r.marketCap || 0) >= F.cap && (F.div === 0 || (r.dividendYield || 0) >= F.div)
@@ -216,7 +247,7 @@ function drawTable() {
     return (typeof x === 'string' ? x.localeCompare(y) : x - y) * F.sortDir; });
   const by = {}; rows.forEach(r => (by[r.sector_es] ||= []).push(r));
   $('fshown').textContent = `${rows.length} acciones en ${Object.keys(by).length} sectores`;
-  const head = '<tr>' + COLS.map(([t, k, n]) => `<th class="${n ? 'n' : ''}" ${k ? `data-k="${k}"` : ''}>${t}${k === F.sortKey ? (F.sortDir < 0 ? ' ↓' : ' ↑') : ''}</th>`).join('') + '</tr>';
+  const head = '<tr>' + COLS.map(([t, k, n, tp]) => `<th class="${n ? 'n' : ''}" ${k ? `data-k="${k}"` : ''}>${t}${k === F.sortKey ? (F.sortDir < 0 ? ' ↓' : ' ↑') : ''}${tp ? tip(TIPS[tp]) : ''}</th>`).join('') + '</tr>';
   const mine = new Set(MY.tickers), an = new Set(analysisList);
   const shown = SECTORS.filter(s => by[s]);
   $('fgroups').innerHTML = rows.length ? shown.map(s => `<details class="group card" ${shown.length <= 3 ? 'open' : ''}><summary>${esc(s)} <span>${by[s].length} acciones · abrir</span></summary>
@@ -226,7 +257,7 @@ function drawTable() {
       <td class="act"><div class="acts"><button class="sm" data-my="${esc(r.symbol)}" ${mine.has(r.symbol) ? 'disabled' : ''}>${mine.has(r.symbol) ? '✓ Lista' : '+ Lista'}</button>
           <button class="sm" data-ana="${esc(r.symbol)}" ${an.has(r.symbol) ? 'disabled' : ''}>${an.has(r.symbol) ? '✓ Analizar' : '+ Analizar'}</button></div></td></tr>`).join('')}
     </tbody></table>${by[s].length > 300 ? `<div class="note">Se muestran 300 de ${by[s].length}; usa los filtros.</div>` : ''}</div></details>`).join('') : '<div class="card empty">Ninguna acción cumple los filtros.</div>';
-  $('fgroups').querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k;
+  $('fgroups').querySelectorAll('th[data-k]').forEach(th => th.onclick = e => { if (e.target.closest('.tip')) return; const k = th.dataset.k;
     F.sortDir = F.sortKey === k ? -F.sortDir : (k === 'symbol' || k === 'name' ? 1 : -1); F.sortKey = k; drawTable(); });
   $('fgroups').querySelectorAll('[data-my]').forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = '✓ Lista'; setMy(await api.add(b.dataset.my)); });
   $('fgroups').querySelectorAll('[data-ana]').forEach(b => b.onclick = () => { if (analysisList.length >= MAX) return; setAnalysis([...analysisList, b.dataset.ana]); b.disabled = true; b.textContent = '✓ Analizar'; });
@@ -265,7 +296,7 @@ function drawResults() {
     ${errors.length ? `<div class="card"><strong>No analizadas</strong><ul class="note">${errors.map(e => `<li><b>${esc(e.ticker)}</b>: ${esc(e.error)}</li>`).join('')}</ul></div>` : ''}
     ${results.map(detailCard).join('')}`;
   $('results').querySelectorAll('[data-jump]').forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById('d-' + a.dataset.jump)?.scrollIntoView({behavior:'smooth'}); });
-  results.forEach(r => drawChart(r));
+  results.forEach(r => { drawChart(r); drawSpark(r); });
 }
 
 function meterClass(v, good, mid) { return v >= good ? 'good' : v >= mid ? 'mid' : 'bad'; }
@@ -285,6 +316,7 @@ function detailCard(r) {
       <div class="score"><h4>Graham · seguridad <span>${esc(g.verdict)} ${g.score}/${g.max_score}</span></h4><div class="meter"><i style="width:${gpct}%;background:${colors[gc]}"></i></div>${checks(g.checks)}</div>
       <div class="score"><h4>Piotroski · alerta <span>${p.score}/9 ${esc(p.verdict)}</span></h4><div class="meter"><i style="width:${p.score/9*100}%;background:${colors[pc]}"></i></div>${checks(p.checks)}</div>
     </div>
+    ${riskPanel(r)}
     ${h.length ? `<div class="hist">
       <div class="scroll"><table><thead><tr><th>Año</th><th class="n">Ventas</th><th class="n">Ganancia</th><th class="n">Margen</th><th class="n">FCF</th><th class="n">BPA</th><th class="n">Deuda LP</th></tr></thead><tbody>
         ${h.slice().reverse().map(y => `<tr><td>${y.year}</td><td class="n">${big(y.revenue)}</td><td class="n ${y.net_income < 0 ? 'neg' : ''}">${big(y.net_income)}</td>
@@ -296,6 +328,37 @@ function detailCard(r) {
         <div class="fig"><svg id="c-${esc(r.ticker)}" role="img" aria-label="Ganancia neta y flujo de caja libre por año"></svg></div></div>
     </div>` : ''}
   </div>`;
+}
+function riskPanel(r) {
+  const k = r.risk; if (!k) return '';
+  const t = k.trailing_test, lc = k.level === 'Bajo' ? 'good' : k.level === 'Medio' ? 'mid' : 'bad';
+  const test = !t ? '' : t.exited
+    ? `Si la hubieras comprado hace un año con este stop móvil, habrías vendido el ${esc(t.date)} con <b class="${t.result_pct >= 0 ? 'pos' : 'neg'}">${t.result_pct >= 0 ? '+' : ''}${t.result_pct.toFixed(1)}%</b>, frente a <b class="${t.hold_pct >= 0 ? 'pos' : 'neg'}">${t.hold_pct >= 0 ? '+' : ''}${t.hold_pct.toFixed(1)}%</b> si la mantenías hasta hoy.`
+    : `En el último año el stop no se habría activado: mantenerla dio <b class="${t.hold_pct >= 0 ? 'pos' : 'neg'}">${t.hold_pct >= 0 ? '+' : ''}${t.hold_pct.toFixed(1)}%</b>.`;
+  return `<div class="risk">
+    <div><strong style="font-size:14px">Volatilidad y stop-loss</strong> <span class="badge ${lc}">Riesgo ${esc(k.level)}</span>
+      <div class="rstats" style="margin-top:10px">
+        <div><b>${(k.volatility*100).toFixed(0)}%</b><span>Volatilidad anual${tip(TIPS.risk)}</span></div>
+        <div><b>${k.beta == null ? '–' : k.beta.toFixed(2)}</b><span>Beta vs. S&P 500${tip('Beta: cuánto se mueve frente al mercado. 1 = igual que el S&P 500; 2 = el doble; menos de 1 = más tranquila.')}</span></div>
+        <div><b class="neg">${(k.max_drawdown*100).toFixed(0)}%</b><span>Peor caída en 1 año${tip('Caída máxima: la mayor baja desde un máximo hasta un mínimo en los últimos 12 meses. Es lo peor que habrías sentido.')}</span></div>
+        <div><b>${(k.from_high*100).toFixed(0)}%</b><span>Desde su máximo de 52 semanas</span></div>
+      </div>
+      <p class="note" style="margin:10px 0 0">${test} Con el diario del lunes todo se ve fácil: es una referencia, no una garantía.</p>
+    </div>
+    <div class="stopbox"><span class="note">Stop-loss sugerido${tip(TIPS.stop)}</span><br><b>${num(k.stop_price, 2)} USD</b> <span class="muted">(−${(k.stop_pct*100).toFixed(0)}% del precio actual)</span>
+      <div class="spark"><svg id="s-${esc(r.ticker)}" role="img" aria-label="Precio del último año con la línea del stop"></svg></div></div>
+  </div>`;
+}
+function drawSpark(r) {
+  const s = document.getElementById('s-' + r.ticker); const k = r.risk; if (!s || !k || !k.spark) return;
+  const draw = () => { const W = s.clientWidth, H = s.clientHeight; if (!W) return;
+    const v = k.spark, lo = Math.min(...v, k.stop_price) * 0.98, hi = Math.max(...v) * 1.02;
+    const x = i => i / (v.length - 1) * W, y = p => H - (p - lo) / (hi - lo) * H;
+    const path = v.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p).toFixed(1)}`).join('');
+    s.innerHTML = `<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2"/>
+      <line x1="0" x2="${W}" y1="${y(k.stop_price)}" y2="${y(k.stop_price)}" stroke="var(--bad)" stroke-dasharray="5 4"/>
+      <text x="${W - 4}" y="${y(k.stop_price) - 5}" text-anchor="end" font-size="11" fill="var(--bad)">stop ${num(k.stop_price, 0)}</text>`; };
+  new ResizeObserver(draw).observe(s);
 }
 function drawChart(r) {
   const s = document.getElementById('c-' + r.ticker); if (!s) return;
@@ -316,8 +379,51 @@ function drawChart(r) {
   const ro = new ResizeObserver(draw); ro.observe(s);
 }
 
+// ---------- Explicación ----------
+const EXPLAIN = [
+ ['Precio y valoración', [
+  ['P/E (precio / ganancia)', 'Precio de la acción dividido entre la ganancia por acción del año.', 'Es como comprar un local que deja 10,000 al año: si cuesta 150,000, pagas 15 años de ganancias (P/E 15).', 'Te dice si estás pagando caro o barato por cada dólar de ganancia.', 'Menos de 15: barato. 15–25: normal. Más de 30: caro, salvo que crezca mucho.'],
+  ['PEG (P/E / crecimiento)', 'El P/E dividido entre el crecimiento anual esperado de la ganancia (en %).', 'Un local caro en una calle que crece rápido puede valer más que uno barato en una calle que se vacía. El PEG ajusta el precio por ese crecimiento.', 'Compara empresas que crecen a velocidades distintas. Lo menciona Michael Cembalest como métrica más completa que el P/E.', 'Menos de 1: barato para lo que crece. 1–2: razonable. Más de 2: caro.'],
+  ['Rendimiento del flujo de caja libre', 'Flujo de caja libre del año ÷ valor de mercado de la empresa.', 'Si compraras toda la empresa, es el "interés" en efectivo que te devolvería cada año, como el alquiler neto de un departamento.', 'Es la forma favorita de Buffett de saber si el precio es justo: mide efectivo real, no ganancia contable.', 'Más de 5%: atractivo. 3–5%: justo. Menos de 2%: caro.'],
+  ['Dividendo', 'Dinero que la empresa reparte al año por acción ÷ precio.', 'Como el alquiler que cobras por un departamento: llega aunque no vendas la propiedad.', 'Da ingreso constante y muestra disciplina: una empresa que paga y sube su dividendo por décadas suele ser sólida.', '2–4% es sano. Más de 7% puede indicar que el mercado espera un recorte.'],
+  ['Valor de mercado', 'Precio × número de acciones.', 'Lo que costaría comprar la empresa entera.', 'Las empresas grandes suelen ser más estables y difíciles de quebrar.', 'Más de 10 mil millones USD = empresa grande.'],
+ ]],
+ ['Calidad del negocio (Buffett)', [
+  ['ROIC (retorno sobre capital invertido)', 'Ganancia operativa después de impuestos ÷ dinero invertido en el negocio (patrimonio + deuda − efectivo).', 'Si pones 100 en una panadería y te deja 20 al año, su ROIC es 20%. Buffett busca panaderías que dejen mucho por cada peso invertido.', 'Mide si el negocio es excelente o mediocre, sin importar su tamaño.', 'Más de 15% es excelente; menos de 7% es débil.'],
+  ['Margen estable', 'Ganancia neta ÷ ventas, y cuánto cambia ese margen en 10 años.', 'Un restaurante que gana 15 de cada 100 vendidos todos los años, haya crisis o no, tiene una receta que la gente paga.', 'Un margen estable indica poder de precios y un negocio predecible.', 'Variación baja (menos de 0.15) y siempre positiva.'],
+  ['Genera caja (FCF)', 'Flujo de caja libre = dinero que entra por operar − inversión en máquinas/edificios.', 'Tu sueldo menos lo que gastas en mantener el auto para ir a trabajar: lo que de verdad te queda.', 'Las ganancias contables se pueden maquillar; el efectivo no.', 'Positivo todos los años y parecido a la ganancia (FCF/ganancia ≥ 0.8).'],
+  ['Ganancia que crece', 'Crecimiento anual compuesto de la ganancia neta en hasta 10 años.', 'Un árbol que da un poco más de fruta cada año.', 'Una empresa que crece de forma constante hace crecer el valor de tu acción.', 'Más de 7% anual es muy bueno.'],
+  ['Deuda baja', 'Deuda de largo plazo ÷ ganancia neta promedio: cuántos años tardaría en pagarla.', 'Una hipoteca que podrías pagar con 2 años de sueldo es tranquila; una de 10 años de sueldo es peligrosa si pierdes el trabajo.', 'Las empresas con poca deuda sobreviven las crisis.', 'Menos de 2 años excelente; más de 6 años riesgoso.'],
+ ]],
+ ['Seguridad (Graham)', [
+  ['Liquidez (activo / pasivo corriente)', 'Lo que la empresa tiene o cobrará en 12 meses ÷ lo que debe pagar en 12 meses.', 'Tener en la cuenta más dinero que las cuentas por pagar del mes.', 'Evita empresas que podrían quedarse sin efectivo.', '1.5 o más. No aplica a bancos ni aseguradoras.'],
+  ['10 años con ganancias', 'Que la empresa no haya perdido dinero ningún año en la última década.', 'Un empleado que nunca faltó al trabajo en 10 años.', 'Prueba que el negocio aguanta recesiones.', '10 de 10.'],
+  ['10 años con dividendo', 'Que haya pagado dividendo todos los años.', 'Un inquilino que pagó el alquiler todos los meses por 10 años.', 'Muestra estabilidad y respeto por el accionista.', '10 de 10.'],
+  ['Crecimiento del BPA en ~10 años', 'Ganancia por acción promedio de los últimos 3 años vs. la de hace 10.', 'Comparar tu sueldo promedio de hoy con el de hace una década.', 'Graham pedía al menos +33% para evitar negocios estancados.', '+33% o más.'],
+ ]],
+ ['Alerta de deterioro (Piotroski)', [
+  ['F-Score (9 chequeos)', 'Nueve preguntas de sí/no comparando este año con el anterior: ¿gana dinero?, ¿genera caja?, ¿mejoró la rentabilidad?, ¿la caja supera la ganancia?, ¿bajó la deuda?, ¿mejoró la liquidez?, ¿no emitió acciones?, ¿mejoró el margen bruto?, ¿vende más por cada dólar de activos?', 'Un chequeo médico anual: no te dice si eres atleta, pero sí si tu salud mejora o empeora.', 'Detecta empresas que se están debilitando antes de que el precio lo muestre.', '6–9: sana. 4–5: neutral. 0–3: alerta.'],
+ ]],
+ ['Riesgo y stop-loss', [
+  ['Volatilidad anual', 'Cuánto se mueve el precio normalmente en un año (desviación estándar de los cambios diarios).', 'Un camino de tierra con baches vs. una autopista: llegas igual, pero uno sacude mucho más.', 'Te dice cuánta montaña rusa vas a sentir. Tu problema con la tecnología es justo esto.', 'Menos de 20%: tranquila. Más de 35%: muy movida.'],
+  ['Beta', 'Cuánto se mueve la acción cuando se mueve el S&P 500.', 'Si el mercado es una ola, beta 2 es una tabla de surf que sube y baja el doble.', 'Muestra cuánto te golpea una caída general del mercado.', 'Menos de 1: más tranquila que el mercado.'],
+  ['Caída máxima', 'La mayor baja desde un máximo hasta un mínimo en 12 meses.', 'El peor momento del viaje: lo que habrías visto en tu cuenta en el peor día.', 'Te prepara para lo peor que puede pasar con esa acción.', 'Menos de 15% en acciones defensivas.'],
+  ['ATR (rango promedio diario)', 'Cuánto se mueve el precio en un día típico (promedio de 14 días).', 'El oleaje normal del mar: si las olas son de 1 metro, no te asustes por una de 1 metro.', 'Sirve para poner el stop-loss fuera del "ruido" normal de la acción.', 'Se usa como medida, no tiene un valor bueno o malo.'],
+  ['Stop-loss sugerido', 'Precio actual − 3 × ATR, con un mínimo de 8% y un máximo de 35% de distancia.', 'Un fusible eléctrico: si la corriente sube demasiado, corta para que no se queme la casa.', 'Limita cuánto puedes perder. Con un stop móvil, VST se habría vendido cerca de −9% en vez de llegar a −17%.', 'En eToro usa "stop-loss móvil" para que el stop suba cuando la acción sube.'],
+ ]],
+];
+function viewExplain() {
+  $('view').innerHTML = `<h1>Explicación del análisis</h1><p class="sub">Qué mide cada métrica, una analogía y para qué sirve. Este programa usa tres mentalidades: <b>Buffett</b> (¿es un gran negocio a precio justo?), <b>Graham</b> (¿es seguro?) y <b>Piotroski</b> (¿está mejorando o empeorando?).</p>
+    <div class="xnav">${EXPLAIN.map(([g], i) => `<a href="#explicacion" data-g="${i}">${esc(g)}</a>`).join('')}</div>
+    ${EXPLAIN.map(([g, items], i) => `<h2 id="g-${i}" style="font-size:19px;margin:22px 0 10px">${esc(g)}</h2><div class="xgrid">${items.map(([n, what, an, why, good]) =>
+      `<div class="card xcard" style="margin:0"><h3>${esc(n)}</h3><div class="grp">${esc(g)}</div>
+        <p>${esc(what)}</p><p class="an"><span class="lbl">Analogía:</span> ${esc(an)}</p>
+        <p><span class="lbl">Para qué sirve:</span> ${esc(why)}</p><p><span class="lbl">Qué es bueno:</span> ${esc(good)}</p></div>`).join('')}</div>`).join('')}`;
+  $('view').querySelectorAll('[data-g]').forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById('g-' + a.dataset.g).scrollIntoView({behavior:'smooth'}); });
+}
+
 // ---------- navegación ----------
-const VIEWS = { 'mis-acciones': viewMy, 'todas': viewAll, 'analisis': viewAnalysis };
+const VIEWS = { 'mis-acciones': viewMy, 'todas': viewAll, 'analisis': viewAnalysis, 'explicacion': viewExplain };
 function route() { const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'mis-acciones';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v)); VIEWS[v](); window.scrollTo(0, 0); }
 window.addEventListener('hashchange', route);

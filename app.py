@@ -15,6 +15,7 @@ from flask import Flask, jsonify, render_template, request
 
 from screener.core import evaluate_many, to_json
 from screener.portfolio import load_my, quote, save_my
+from screener.risk import risk_metrics
 from screener.universe import SECTORS_ES, load_universe
 
 app = Flask(__name__)
@@ -63,9 +64,23 @@ def analyze(tickers: list[str]) -> dict:
     tickers = [t.upper() for t in tickers][:MAX_EVAL]
     qs = quotes_for(tickers)
     rows, errors = evaluate_many({t: (qs.get(t) or {}).get("regularMarketPrice") for t in tickers})
+    risk = safe_risk(tickers)
     for r in rows:
         r["sector_es"] = (qs.get(r["ticker"]) or {}).get("sector_es")
-    return {"results": [to_json(r) for r in rows], "errors": [{"ticker": t, "error": e} for t, e in errors]}
+        r["risk"] = risk.get(r["ticker"])
+    return {"results": [to_json(r) for r in rows], "errors": [{"ticker": t, "error": e} for t, e in errors],
+            "risk": risk}
+
+
+def safe_risk(tickers: list[str]) -> dict:
+    try:
+        return risk_metrics(tickers)
+    except Exception:
+        return {}
+
+
+def my_payload(tickers: list[str]) -> dict:
+    return {"tickers": tickers, "quotes": quotes_for(tickers), "risk": safe_risk(tickers)}
 
 
 @app.route("/")
@@ -83,8 +98,7 @@ def api_universe():
 
 @app.get("/api/my")
 def api_my_get():
-    tickers = load_my()
-    return jsonify({"tickers": tickers, "quotes": quotes_for(tickers)})
+    return jsonify(my_payload(load_my()))
 
 
 @app.post("/api/my")
@@ -93,13 +107,12 @@ def api_my_add():
     tickers = load_my()
     if t and t not in tickers:
         tickers = save_my(tickers + [t])
-    return jsonify({"tickers": tickers, "quotes": quotes_for(tickers)})
+    return jsonify(my_payload(tickers))
 
 
 @app.delete("/api/my/<ticker>")
 def api_my_remove(ticker):
-    tickers = save_my([t for t in load_my() if t != ticker.upper()])
-    return jsonify({"tickers": tickers, "quotes": quotes_for(tickers)})
+    return jsonify(my_payload(save_my([t for t in load_my() if t != ticker.upper()])))
 
 
 @app.post("/api/analyze")

@@ -5,7 +5,7 @@ import json
 import sys
 from datetime import datetime
 
-from app import MAX_EVAL, analyze, app, quotes_for
+from app import MAX_EVAL, analyze, app, quotes_for, safe_risk
 from screener.portfolio import load_my
 from screener.universe import SECTORS_ES, load_universe
 
@@ -20,6 +20,7 @@ static = {
     "quotes": {t: q for t, q in quotes_for(my).items()},
     "analysis": {r["ticker"]: r for r in an["results"]},
     "errors": {e["ticker"]: e["error"] for e in an["errors"]},
+    "risk": {**an.get("risk", {}), **safe_risk(my)},
     "defaultAnalysis": my,
 }
 with app.test_request_context():
