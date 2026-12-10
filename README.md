@@ -29,9 +29,13 @@ pip install -r requirements.txt
 python app.py          # abre http://127.0.0.1:5000
 ```
 
-Escribe un ticker y su precio por línea (`PG 174.5`) y presiona **Evaluar**. Cada fila muestra el puntaje Buffett, el resultado de Graham, el F-Score de Piotroski y el veredicto. "Ver cada chequeo" despliega el detalle.
+**Explorador (`/`)**: unas 2,000 acciones de EE. UU. (NYSE y Nasdaq, valor ≥ 2 mil millones USD) descargadas de Yahoo Finance y agrupadas en 11 sectores. Filtra por sector (Tecnología viene apagada), tamaño, dividendo y P/E; ordena con clic en cada columna. Marca hasta 40 y presiona **Evaluar seleccionadas** para pasarlas por Buffett, Graham y Piotroski con el precio actual de Yahoo. El universo se guarda en caché 24 horas (`?refresh=1` lo actualiza).
 
-Para generar un HTML estático sin servidor: `python export_html.py tickers.csv resultados.html "10 dic 2026"`.
+**Manual (`/manual`)**: escribe un ticker y su precio por línea (`PG 174.5`) y presiona **Evaluar**. Cada fila muestra el puntaje Buffett, el resultado de Graham, el F-Score de Piotroski y el veredicto. "Ver cada chequeo" despliega el detalle.
+
+HTML estáticos sin servidor: `python export_html.py tickers.csv resultados.html "10 dic 2026"` y `python export_explorer.py explorador.html`.
+
+> Para evaluar acciones que no están en `KNOWN_CIKS`, el programa descarga la lista de empresas de www.sec.gov, que exige `SEC_USER_AGENT` con nombre y correo.
 
 `tickers.csv` tiene dos columnas: `ticker,price`. Copia los precios de eToro. Si dejas el precio vacío y tienes `yfinance` instalado (`pip install yfinance`), lo busca solo.
 

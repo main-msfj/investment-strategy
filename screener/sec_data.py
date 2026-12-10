@@ -92,12 +92,12 @@ def ticker_to_cik(ticker: str) -> int:
     try:
         mapping = _cached("company_tickers.json", "https://www.sec.gov/files/company_tickers.json")
     except requests.HTTPError as e:
-        raise KeyError(f"{ticker}: no pude descargar la lista de tickers de la SEC ({e.response.status_code}). "
+        raise ValueError(f"{ticker}: no pude descargar la lista de tickers de la SEC ({e.response.status_code}). "
                        "Define SEC_USER_AGENT con tu nombre y correo, o agrega el CIK a KNOWN_CIKS.") from e
     for row in mapping.values():
         if row["ticker"].upper() == t.replace(".", "-"):
             return int(row["cik_str"])
-    raise KeyError(f"No encontré el CIK de {ticker}. Puede ser un ETF o una empresa extranjera sin datos XBRL.")
+    raise ValueError(f"No encontré el CIK de {ticker}. Puede ser un ETF o una empresa extranjera sin datos XBRL.")
 
 
 def company_facts(cik: int) -> dict:

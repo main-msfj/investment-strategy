@@ -51,12 +51,13 @@
 </head>
 <body>
 <main>
+  {% if back %}<p style="margin:0 0 8px"><a href="/">← Explorador por sector</a></p>{% endif %}
   <h1>Evaluador de acciones</h1>
   <p class="sub">Buffett (calidad) · Graham (seguridad) · Piotroski (alerta) — datos anuales de la SEC{% if as_of %} · precios del {{ as_of }}{% endif %}</p>
 
   {% if show_form %}
   <div class="card">
-    <form method="post">
+    <form method="post" action="/manual">
       <div>
         <label for="tickers">Tickers y precio (uno por línea: <code>TICKER precio</code>)</label>
         <textarea id="tickers" name="tickers">{{ raw }}</textarea>
@@ -79,7 +80,7 @@
         {% set bt = 'good' if b.score >= 60 else ('mid' if b.score >= 40 else 'bad') %}
         {% set vt = 'good' if r.verdict.startswith('CANDIDATO') else ('mid' if r.verdict.startswith('BUENA') else 'bad') %}
         <tr>
-          <td><span class="tk">{{ r.ticker }}</span><br><span class="nm">{{ r.name }} · 10-K {{ r.last_year }}</span></td>
+          <td><span class="tk">{{ r.ticker }}</span><br><span class="nm">{{ r.name }} · {% if r.sector_es %}{{ r.sector_es }} · {% endif %}10-K {{ r.last_year }}</span></td>
           <td class="num hide-sm">{{ '%.2f'|format(r.price) if r.price else 's/d' }}</td>
           <td class="num"><span class="bar"><span class="{{ bt }}-fill" style="width:{{ b.score }}%"></span></span>{{ b.score }}</td>
           <td><span class="badge {{ 'good' if g.verdict == 'PASA' else 'bad' }}">{{ g.verdict }}</span> <span class="nm">{{ g.score }}/{{ g.max_score }}</span></td>
