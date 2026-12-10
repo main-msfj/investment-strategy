@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mis inversiones · evaluador de acciones</title>
-<meta name="claude:search" content="Aplicación para seguir y analizar acciones con menú lateral: Mis acciones para agregar o quitar las propias, Todas las acciones para explorar unas 2,000 acciones de EE. UU. por sector con filtros, y Análisis para evaluar las elegidas con las estrategias de Buffett, Graham y Piotroski con detalle de cada chequeo e historial financiero. Es un screener y rastreador de portafolio.">
+<meta name="claude:search" content="Aplicación para seguir y analizar acciones con menú lateral: Mis acciones para agregar o quitar las propias, Todas las acciones para explorar unas 2,000 acciones de EE. UU. por sector con filtros, y Análisis para evaluar las elegidas comparándolas con 5 inversionistas (Buffett, Graham, Piotroski, Greenblatt y Minervini) con detalle de cada chequeo e historial financiero. Es un screener y rastreador de portafolio.">
 <style>
   :root { color-scheme:light dark;
     --bg:light-dark(#f6f6f3,#141416); --card:light-dark(#ffffff,#1d1d20); --side:light-dark(#10223a,#0c1626); --ink:light-dark(#1b1b1f,#ececef);
@@ -140,6 +140,7 @@ const STATIC = JSON.parse(document.getElementById('static').textContent);
 const SECTORS = {{ sectors_json|safe }};
 const MAX = {{ max_eval }};
 const DEFENSIVE = ['Consumo básico','Salud','Finanzas y seguros','Servicios públicos'];
+const RESILIENCE = ['Industria','Servicios públicos','Salud','Energía','Materiales'];
 const COLORS = {'Consumo básico':'#2f9e6b','Salud':'#18a2b8','Finanzas y seguros':'#3b6fd8','Servicios públicos':'#7a5cd6','Industria':'#8a8f98','Energía':'#d9822b','Materiales':'#a4703c','Bienes raíces':'#c45c8a','Consumo discrecional':'#e0b02f','Comunicaciones':'#4bb3e6','Tecnología':'#d6453d','ETF / fondo':'#5b6b84','Otro':'#b5b5bd'};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -178,6 +179,7 @@ const TIPS = {
   div: 'Rendimiento por dividendo = dinero que la empresa te paga al año ÷ precio. Un 3% significa 3 USD al año por cada 100 USD invertidos. Muy alto (más de 7%) puede ser una señal de problemas.',
   cap: 'Valor de mercado = precio × número de acciones. Es lo que costaría comprar la empresa completa. Las empresas grandes suelen ser más estables.',
   y12: 'Cuánto subió o bajó el precio en los últimos 12 meses.',
+  res: 'Sectores de "seguridad y resiliencia" de Michael Cembalest (J.P. Morgan): industria (defensa, aeroespacial, manufactura), servicios públicos (red eléctrica), salud, energía y materiales (agricultura). Deja fuera la tecnología saturada.',
   risk: 'Volatilidad anual: cuánto se mueve el precio normalmente. Bajo: menos de 20%. Medio: 20–35%. Alto: más de 35%.',
   stop: 'Stop-loss sugerido: precio actual menos 3 veces su movimiento diario promedio (ATR), entre 8% y 35%. Si el precio cae hasta ahí, vendes para limitar la pérdida. En eToro puedes usarlo como stop-loss móvil.',
 };
@@ -232,6 +234,7 @@ function viewAll() {
         <h3>Buscar</h3><input type="search" id="fq" placeholder="Ticker o nombre" value="${esc(F.q)}">
         <h3>Sectores</h3><div id="fsec"></div>
         <div class="bar-row" style="gap:6px;margin-top:6px"><button class="lnk" id="fAll">Todos</button>·<button class="lnk" id="fNone">Ninguno</button>·<button class="lnk" id="fDef">Solo defensivos</button></div>
+        <div class="bar-row" style="gap:6px;margin-top:4px"><button class="lnk" id="fRes">Resiliencia (Cembalest)</button>${tip(TIPS.res)}</div>
         <h3>Tamaño mínimo${tip(TIPS.cap)}</h3><select id="fcap"><option value="2e9">2 mil millones</option><option value="1e10">10 mil millones</option><option value="5e10">50 mil millones</option><option value="2e11">200 mil millones</option></select>
         <h3>Dividendo mínimo${tip(TIPS.div)}</h3><select id="fdiv"><option value="0">Cualquiera</option><option value="1">≥ 1%</option><option value="2">≥ 2%</option><option value="3">≥ 3%</option></select>
         <h3>P/E máximo${tip(TIPS.pe)}</h3><select id="fpe"><option value="999">Cualquiera</option><option value="15">≤ 15</option><option value="20">≤ 20</option><option value="30">≤ 30</option></select>
@@ -245,6 +248,7 @@ function viewAll() {
   $('fAll').onclick = () => { F.off.clear(); drawSec(); drawTable(); };
   $('fNone').onclick = () => { SECTORS.forEach(s => F.off.add(s)); drawSec(); drawTable(); };
   $('fDef').onclick = () => { F.off = new Set(SECTORS.filter(s => !DEFENSIVE.includes(s))); drawSec(); drawTable(); };
+  $('fRes').onclick = () => { F.off = new Set(SECTORS.filter(s => !RESILIENCE.includes(s))); drawSec(); drawTable(); };
   $('fq').oninput = e => { F.q = e.target.value; drawTable(); };
   $('fcap').onchange = e => { F.cap = +e.target.value; drawTable(); };
   $('fdiv').onchange = e => { F.div = +e.target.value; drawTable(); };
@@ -279,7 +283,7 @@ function drawTable() {
 // ---------- Análisis ----------
 function viewAnalysis() {
   $('view').innerHTML = `
-    <h1>Análisis</h1><p class="sub">Busca y agrega acciones (hasta ${MAX}), luego compáralas con 5 inversionistas: Buffett, Graham, Piotroski, Greenblatt y Cembalest.</p>
+    <h1>Análisis</h1><p class="sub">Busca y agrega acciones (hasta ${MAX}), luego compáralas con 5 inversionistas: Buffett, Graham, Piotroski, Greenblatt y Minervini.</p>
     <div class="card">${addBox('addAn', 'Buscar ticker para analizar (ej. PG)', 'Agregar')}
       <div class="chips" id="chips"></div>
       <div class="bar-row" style="margin-top:12px"><button class="pri" id="run">Analizar</button><button id="useMy">Agregar mi lista</button><button id="clear">Vaciar</button></div>
@@ -301,12 +305,12 @@ function viewAnalysis() {
 function drawResults() {
   const { results, errors } = lastAnalysis;
   $('results').innerHTML = `
-    ${results.length ? `<div class="card"><strong>Resumen</strong><div class="scroll"><table style="margin-top:6px"><thead><tr><th>Acción</th><th class="n">Buffett</th><th>Graham</th><th class="n">Piotroski</th><th class="n">Greenblatt</th><th class="n">Cembalest</th><th class="n">Consenso</th><th>Veredicto</th></tr></thead><tbody>
+    ${results.length ? `<div class="card"><strong>Resumen</strong><div class="scroll"><table style="margin-top:6px"><thead><tr><th>Acción</th><th class="n">Buffett</th><th>Graham</th><th class="n">Piotroski</th><th class="n">Greenblatt</th><th class="n">Minervini</th><th class="n">Consenso</th><th>Veredicto</th></tr></thead><tbody>
       ${results.map(r => `<tr><td><a href="#analisis" data-jump="${esc(r.ticker)}" class="tk">${esc(r.ticker)}</a> <span class="muted">${esc(r.name)}</span></td>
         <td class="n">${r.buffett.score}/100</td><td><span class="badge ${r.graham.verdict === 'PASA' ? 'good' : 'bad'}">${esc(r.graham.verdict)}</span> <span class="muted">${r.graham.score}/${r.graham.max_score}</span></td>
         <td class="n">${r.piotroski.score}/9</td>
         <td class="n">${r.comparison ? r.comparison.investors.find(i => i.id === 'greenblatt').score + '/10' : '–'}</td>
-        <td class="n">${r.comparison ? r.comparison.investors.find(i => i.id === 'cembalest').score + '/10' : '–'}</td>
+        <td class="n">${r.comparison ? r.comparison.investors.find(i => i.id === 'minervini').score + '/10' : '–'}</td>
         <td class="n">${r.comparison ? `${r.comparison.consensus.yes}/${r.comparison.consensus.total}` : '–'}</td>
         <td><span class="badge ${verdictClass(r.verdict)}">${esc(r.verdict)}</span></td></tr>`).join('')}
     </tbody></table></div></div>` : ''}
@@ -361,6 +365,7 @@ function comparePanel(r) {
   const inv = c.investors, oc = o => o === 'Compraría' ? 'good' : o === 'Lo pensaría' ? 'mid' : 'bad';
   const scoreColor = sc => sc >= 7 ? 'var(--good)' : sc >= 5 ? 'var(--mid)' : 'var(--bad)';
   return `<div class="cons"><span>Consenso: <b>${c.consensus.yes} de ${c.consensus.total}</b> la comprarían</span><span>Nota promedio <b>${c.consensus.avg}/10</b></span>
+      ${c.resilient_sector ? `<span class="badge good">Sector de resiliencia${tip(TIPS.res)}</span>` : ''}
       ${c.values.peg != null ? `<span class="muted">PEG ${c.values.peg.toFixed(2)}${tip('PEG = P/E ÷ crecimiento anual del BPA (5 años). Menos de 1 es barato para lo que crece; más de 2, caro.')}</span>` : ''}</div>
     <div class="scroll"><table class="cmpt"><colgroup><col class="m">${inv.map(() => '<col>').join('')}</colgroup>
       <thead><tr><th style="text-align:left;vertical-align:bottom">Métrica</th>${inv.map(i => `<th>
@@ -430,11 +435,13 @@ const EXPLAIN = [
   ['Benjamin Graham', 'El padre de la inversión en valor. Busca seguridad y un "margen de error" en el precio.', 'Comprar un billete de 100 por 60: aunque te equivoques un poco, no pierdes.', 'Liquidez, deuda baja, 10 años con ganancias y dividendos, crecimiento del BPA y P/E bajo.', 'Nota alta: empresa sólida y barata. Casi nunca la sacan las empresas de moda.'],
   ['Joseph Piotroski', 'Profesor que creó 9 chequeos para saber si las finanzas mejoran o empeoran.', 'Un chequeo médico anual: no dice si eres atleta, pero sí si tu salud va mejor o peor.', 'Ganancia, flujo de caja, deuda, liquidez, emisión de acciones, márgenes y eficiencia: este año contra el anterior.', 'Nota alta: la empresa está mejorando. Nota baja: alerta de deterioro.'],
   ['Joel Greenblatt', 'Creó la "Fórmula Mágica": comprar negocios buenos cuando están baratos.', 'Buscar el restaurante con la mejor comida (ROIC alto) que además tiene el menú más barato (EBIT/valor alto).', 'Solo dos números: ROIC y rendimiento de ganancias (EBIT ÷ valor de la empresa).', 'Nota alta: ROIC mayor a 20–25% y EBIT/valor mayor a 8–10%.'],
-  ['Michael Cembalest', 'Estratega de J.P. Morgan. Mira la economía completa y propone invertir en "seguridad y resiliencia". Sus reglas aquí son una interpretación nuestra de sus ideas, no una fórmula suya.', 'Antes de elegir la casa, elige el barrio: defensa, energía y red eléctrica, industria, agricultura y salud son barrios que él ve fuertes; la tecnología saturada, uno caro.', 'Sector, P/E, PEG (P/E ÷ crecimiento), deuda (por el riesgo fiscal de EE. UU.) y flujo de caja. Castiga la tecnología.', 'Nota alta: empresa de un sector resiliente, con precio razonable para su crecimiento y poca deuda.'],
+  ['Mark Minervini', 'Trader campeón de EE. UU. (U.S. Investing Championship). Compra acciones que ya están subiendo con fuerza y vende rápido si fallan.', 'Surfear: no importa lo buena que sea la tabla si no hay ola. Él espera a que la ola (la tendencia) ya esté formada antes de subirse, y se baja en cuanto se rompe.', 'Su plantilla de tendencia: precio sobre las medias de 50, 150 y 200 días, la de 200 subiendo, cerca del máximo de 52 semanas, lejos del mínimo y más fuerte que el S&P 500. Además, ganancias que crecen y aceleran.', 'Nota alta: la acción está en una tendencia alcista sana ahora. No dice que la empresa sea buena a largo plazo; dice si es buen momento. Combínalo con el stop-loss.'],
  ]],
  ['Precio y valoración', [
   ['P/E (precio / ganancia)', 'Precio de la acción dividido entre la ganancia por acción del año.', 'Es como comprar un local que deja 10,000 al año: si cuesta 150,000, pagas 15 años de ganancias (P/E 15).', 'Te dice si estás pagando caro o barato por cada dólar de ganancia.', 'Menos de 15: barato. 15–25: normal. Más de 30: caro, salvo que crezca mucho.'],
-  ['PEG (P/E / crecimiento)', 'El P/E dividido entre el crecimiento anual esperado de la ganancia (en %).', 'Un local caro en una calle que crece rápido puede valer más que uno barato en una calle que se vacía. El PEG ajusta el precio por ese crecimiento.', 'Compara empresas que crecen a velocidades distintas. Lo menciona Michael Cembalest como métrica más completa que el P/E.', 'Menos de 1: barato para lo que crece. 1–2: razonable. Más de 2: caro.'],
+  ['PEG (P/E / crecimiento)', 'El P/E dividido entre el crecimiento anual esperado de la ganancia (en %).', 'Un local caro en una calle que crece rápido puede valer más que uno barato en una calle que se vacía. El PEG ajusta el precio por ese crecimiento.', 'Compara empresas que crecen a velocidades distintas. Más completo que el P/E porque considera el crecimiento (lo popularizó Peter Lynch).', 'Menos de 1: barato para lo que crece. 1–2: razonable. Más de 2: caro.'],
+  ['Media móvil (50, 150 y 200 días)', 'El precio promedio de los últimos 50, 150 o 200 días de bolsa.', 'Es como la temperatura promedio del mes: un día frío no cambia la estación, pero si el promedio baja, llegó el invierno.', 'Minervini la usa para saber si la acción está en tendencia alcista. Perder la media de 200 días es una señal clásica de alerta.', 'Sano: precio > MA50 > MA150 > MA200, y la MA200 subiendo.'],
+  ['Fuerza relativa', 'Cuánto subió la acción en 12 meses comparado con el S&P 500.', 'En una carrera, no basta con avanzar: importa si vas delante del grupo.', 'Minervini solo compra a las líderes, las que suben más que el mercado.', 'Positiva: va mejor que el mercado. Negativa: se está quedando atrás.'],
   ['Rendimiento de ganancias (EBIT / valor de la empresa)', 'Ganancia operativa ÷ (valor de mercado + deuda − efectivo).', 'Si compraras la empresa entera, incluida su deuda, es el porcentaje que te devolvería cada año antes de impuestos.', 'Es la medida de "barato" de Greenblatt: tiene en cuenta la deuda, que el P/E ignora.', 'Más de 8–10%: barato. Menos de 4%: caro.'],
   ['Rendimiento del flujo de caja libre', 'Flujo de caja libre del año ÷ valor de mercado de la empresa.', 'Si compraras toda la empresa, es el "interés" en efectivo que te devolvería cada año, como el alquiler neto de un departamento.', 'Es la forma favorita de Buffett de saber si el precio es justo: mide efectivo real, no ganancia contable.', 'Más de 5%: atractivo. 3–5%: justo. Menos de 2%: caro.'],
   ['Dividendo', 'Dinero que la empresa reparte al año por acción ÷ precio.', 'Como el alquiler que cobras por un departamento: llega aunque no vendas la propiedad.', 'Da ingreso constante y muestra disciplina: una empresa que paga y sube su dividendo por décadas suele ser sólida.', '2–4% es sano. Más de 7% puede indicar que el mercado espera un recorte.'],

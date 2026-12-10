@@ -1,6 +1,7 @@
 """Comparación de inversionistas: métricas en común (cada uno con su umbral) y métricas propias.
 
-Inversionistas: Buffett, Graham, Piotroski, Greenblatt y un quinto configurable (Cembalest).
+Inversionistas: Buffett, Graham, Piotroski, Greenblatt y Minervini.
+Los sectores de "seguridad y resiliencia" de Michael Cembalest quedan como filtro aparte (no como inversionista).
 Las notas van de 0 a 10.
 """
 from __future__ import annotations
@@ -10,18 +11,16 @@ from statistics import mean
 from . import config
 from .strategies import Result, _last
 
-# Sectores de "seguridad y resiliencia" (Cembalest, J.P. Morgan): defensa, aeroespacial,
+# Filtro aparte: sectores de "seguridad y resiliencia" (Cembalest, J.P. Morgan): defensa, aeroespacial,
 # manufactura, red eléctrica / energía, agricultura y salud.
 RESILIENCE = {"Industrials", "Utilities", "Healthcare", "Energy", "Basic Materials"}
-NEUTRAL = {"Consumer Defensive", "Financial Services", "Real Estate"}
-CROWDED_TECH = {"Technology", "Communication Services"}
 
 INVESTORS = [
     {"id": "buffett", "name": "Warren Buffett", "initials": "WB", "color": "#1f6f4a", "style": "Calidad a precio justo"},
     {"id": "graham", "name": "Benjamin Graham", "initials": "BG", "color": "#3b5bab", "style": "Seguridad y margen de error"},
     {"id": "piotroski", "name": "Joseph Piotroski", "initials": "JP", "color": "#8a4fb0", "style": "¿Mejora o empeora?"},
     {"id": "greenblatt", "name": "Joel Greenblatt", "initials": "JG", "color": "#c4622d", "style": "Fórmula mágica: buena y barata"},
-    {"id": "cembalest", "name": "Michael Cembalest", "initials": "MC", "color": "#0f7c8c", "style": "Macro: seguridad y resiliencia"},
+    {"id": "minervini", "name": "Mark Minervini", "initials": "MM", "color": "#0f7c8c", "style": "Tendencia y momento de entrada"},
 ]
 
 
@@ -79,8 +78,18 @@ def _find(res: Result, name_start: str):
     return None
 
 
-def compare(d: dict, price: float | None, sector: str | None, g: Result, b: Result, p: Result) -> dict:
+def eps_growth(d: dict) -> tuple[float | None, float | None]:
+    """Crecimiento del BPA del último año y del año anterior."""
+    eps = sorted(d["eps_diluted"].items())[-3:]
+    gr = [(b / a - 1) if a > 0 and b is not None else None for (_, a), (_, b) in zip(eps, eps[1:])]
+    gr = [None] * (2 - len(gr)) + gr
+    return gr[-1], gr[-2]
+
+
+def compare(d: dict, price: float | None, sector: str | None, g: Result, b: Result, p: Result,
+            trend: dict | None = None) -> dict:
     v = common_values(d, price)
+    g1, g0 = eps_growth(d)
     pe, dy, roic, (pp, pn), (fp, fn), ey = v["pe"], v["debt_years"], v["roic"], v["profit"], v["fcf"], v["ey"]
     pe_t = "s/d" if pe is None else f"P/E {pe:.1f}"
     dy_t = "s/d" if dy is None else f"{dy:.1f} años"
@@ -95,7 +104,7 @@ def compare(d: dict, price: float | None, sector: str | None, g: Result, b: Resu
         "graham": thr(pe, pe is not None and pe <= 15, f"{pe_t} · quiere ≤ 15"),
         "piotroski": _cell(None, "No mira el precio"),
         "greenblatt": thr(ey, ey is not None and ey >= 0.08, f"EBIT/valor {_pct(ey)} · quiere ≥ 8%"),
-        "cembalest": thr(pe, pe is not None and pe <= 25, f"{pe_t} · evita > 25"),
+        "minervini": _cell(None, "No mira el P/E: mira la tendencia del precio"),
     }})
     # 2. Deuda
     pio_lev = _find(p, "Deuda/activos")
@@ -104,7 +113,7 @@ def compare(d: dict, price: float | None, sector: str | None, g: Result, b: Resu
         "graham": thr(dy, dy is not None and dy <= config.GRAHAM["max_debt_to_earnings"], f"{dy_t} · quiere ≤ {config.GRAHAM['max_debt_to_earnings']:.0f}"),
         "piotroski": _cell(pio_lev.passed if pio_lev else None, f"Deuda/activos {pio_lev.detail}" if pio_lev else "s/d"),
         "greenblatt": _cell(None, "No la mira directamente"),
-        "cembalest": thr(dy, dy is not None and dy <= 3, f"{dy_t} · quiere ≤ 3 (riesgo de tasas)"),
+        "minervini": _cell(None, "No la mira"),
     }})
     # 3. Rentabilidad
     pio_roa = _find(p, "Ganancia positiva")
@@ -113,7 +122,7 @@ def compare(d: dict, price: float | None, sector: str | None, g: Result, b: Resu
         "graham": _cell(None, "No la usa"),
         "piotroski": _cell(pio_roa.passed if pio_roa else None, f"ROA {pio_roa.detail} · quiere > 0" if pio_roa else "s/d"),
         "greenblatt": thr(roic, roic is not None and roic >= 0.20, f"ROIC {_pct(roic)} · quiere ≥ 20%"),
-        "cembalest": _cell(None, "No la usa"),
+        "minervini": _cell(None, "No la usa"),
     }})
     # 4. Constancia
     rows.append({"label": "Ganancias constantes", "value": f"{pp}/{pn} años", "cells": {
@@ -121,7 +130,7 @@ def compare(d: dict, price: float | None, sector: str | None, g: Result, b: Resu
         "graham": _cell(pp >= 10 if pn >= 10 else (False if pp < pn else None), f"{pp}/{pn} · quiere 10/10"),
         "piotroski": _cell(None, "Solo mira el último año"),
         "greenblatt": _cell(None, "No la usa"),
-        "cembalest": _cell(None, "No la usa"),
+        "minervini": _cell(None if g1 is None else g1 >= 0.20, f"BPA último año {_pct(g1)} · quiere ≥ 20% y acelerando"),
     }})
     # 5. Flujo de caja
     pio_cfo = _find(p, "Flujo operativo")
@@ -130,7 +139,7 @@ def compare(d: dict, price: float | None, sector: str | None, g: Result, b: Resu
         "graham": _cell(None, "No lo usa"),
         "piotroski": _cell(pio_cfo.passed if pio_cfo else None, f"Flujo operativo {pio_cfo.detail}" if pio_cfo else "s/d"),
         "greenblatt": _cell(None, "No lo usa"),
-        "cembalest": _cell(fp >= max(fn - 1, 1) if fn else None, f"FCF positivo {fp}/{fn} años · quiere casi todos"),
+        "minervini": _cell(None, "No lo usa"),
     }})
 
     common_names = {"ROIC promedio 5 años", "Deuda baja", "Genera caja", "Deuda pagable con ganancias", "Ganancias 10 años",
@@ -148,26 +157,18 @@ def compare(d: dict, price: float | None, sector: str | None, g: Result, b: Resu
         {"name": "Idea", "passed": None, "detail": "Comprar negocios buenos (ROIC alto) cuando están baratos (EBIT/valor alto)"},
     ]
 
-    # Cembalest (0-10): interpretación propia de su visión, no una fórmula publicada por él
-    if sector in RESILIENCE:
-        c_sec, sec_txt = 3, "sector de resiliencia"
-    elif sector in NEUTRAL:
-        c_sec, sec_txt = 1.5, "sector neutral"
+    # Minervini (0-10): plantilla de tendencia (8 reglas → 7 puntos) + ganancias que crecen y aceleran (3 puntos)
+    t_pts = round(trend["passed"] / trend["total"] * 7, 2) if trend else 0
+    e_pts = 0 if g1 is None else 1.5 if g1 >= .20 else .75 if g1 >= .10 else 0
+    a_pts = 1.5 if g1 is not None and g0 is not None and g1 > g0 and g1 > 0 else 0
+    if trend:
+        minervini_own = [{"name": c["name"], "passed": c["passed"], "detail": c["detail"]} for c in trend["checks"]]
+        minervini_own.insert(0, {"name": "Plantilla de tendencia", "passed": trend["passed"] == trend["total"],
+                                 "detail": f"{trend['passed']}/{trend['total']} reglas → {t_pts:g}/7 (él solo compra con 8/8)"})
     else:
-        c_sec, sec_txt = 0, "sector saturado o cíclico" if sector else "sector desconocido"
-    crowded = sector in CROWDED_TECH
-    c_val = 2 if pe is not None and pe <= 20 else 1 if pe is not None and pe <= 30 else 0
-    peg = v["peg"]
-    c_peg = 2 if peg is not None and peg <= 1.5 else 1 if peg is not None and peg <= 2 else 0
-    c_debt = 2 if dy is not None and dy <= 3 else 1 if dy is not None and dy <= 5 else 0
-    c_fcf = 1 if fn and fp >= fn - 1 else 0
-    cemb = max(0, c_sec + c_val + c_peg + c_debt + c_fcf - (2 if crowded else 0))
-    cembalest_own = [
-        {"name": "Sector de seguridad y resiliencia", "passed": c_sec >= 3, "detail": f"{sector or 's/d'}: {sec_txt} → {c_sec}/3"},
-        {"name": "PEG (P/E ÷ crecimiento)", "passed": None if peg is None else peg <= 1.5,
-         "detail": f"{'s/d' if peg is None else f'{peg:.2f}'} (crecimiento BPA 5 años {_pct(v['growth5'])}) → {c_peg}/2"},
-        {"name": "Tecnología cara (castigo)", "passed": not crowded, "detail": "−2 puntos: sugiere rotar fuera de tecnología saturada" if crowded else "no aplica"},
-    ]
+        minervini_own = [{"name": "Plantilla de tendencia", "passed": None, "detail": "Sin historial de precios de 1 año"}]
+    minervini_own.append({"name": "Ganancias acelerando", "passed": None if g1 is None or g0 is None else g1 > g0 and g1 > 0,
+                          "detail": f"BPA {_pct(g0)} → {_pct(g1)} → {e_pts + a_pts:g}/3"})
 
     investors = []
     scores = {
@@ -175,9 +176,9 @@ def compare(d: dict, price: float | None, sector: str | None, g: Result, b: Resu
         "graham": (g.score / g.max_score * 10) if g.max_score else 0,
         "piotroski": p.score / 9 * 10 if p.max_score else 0,
         "greenblatt": gb_ey + gb_roic,
-        "cembalest": cemb,
+        "minervini": t_pts + e_pts + a_pts,
     }
-    owns = {"buffett": own(b), "graham": own(g), "piotroski": own(p), "greenblatt": greenblatt_own, "cembalest": cembalest_own}
+    owns = {"buffett": own(b), "graham": own(g), "piotroski": own(p), "greenblatt": greenblatt_own, "minervini": minervini_own}
     for inv in INVESTORS:
         sc = round(scores[inv["id"]], 1)
         investors.append({**inv, "score": sc, "own": owns[inv["id"]],
@@ -185,4 +186,5 @@ def compare(d: dict, price: float | None, sector: str | None, g: Result, b: Resu
     avg = round(mean(i["score"] for i in investors), 1)
     yes = sum(i["score"] >= 7 for i in investors)
     return {"investors": investors, "common": rows, "consensus": {"avg": avg, "yes": yes, "total": len(investors)},
-            "values": {k: v[k] for k in ("pe", "peg", "ey", "growth5")}}
+            "values": {k: v[k] for k in ("pe", "peg", "ey", "growth5")},
+            "resilient_sector": sector in RESILIENCE if sector else None}

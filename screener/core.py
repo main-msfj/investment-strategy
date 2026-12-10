@@ -8,7 +8,7 @@ from .investors import compare
 from .strategies import buffett, final_verdict, graham, piotroski
 
 
-def evaluate(ticker: str, price: float | None, sector: str | None = None) -> dict:
+def evaluate(ticker: str, price: float | None, sector: str | None = None, trend: dict | None = None) -> dict:
     ticker = ticker.upper()
     name, d = annual_financials(ticker)
     eq_price = price * SHARE_CLASS_FACTOR.get(ticker, 1) if price else None
@@ -25,7 +25,7 @@ def evaluate(ticker: str, price: float | None, sector: str | None = None) -> dic
                         "long_term_debt": d["long_term_debt"].get(y), "equity": d["equity"].get(y)})
     return {"ticker": ticker, "name": name, "price": price, "graham": g, "buffett": b,
             "piotroski": p, "verdict": final_verdict(g, b, p), "last_year": max(d["net_income"] or [0]),
-            "history": history, "comparison": compare(d, eq_price, sector, g, b, p)}
+            "history": history, "comparison": compare(d, eq_price, sector, g, b, p, trend)}
 
 
 def to_json(row: dict) -> dict:
@@ -35,12 +35,12 @@ def to_json(row: dict) -> dict:
     return out
 
 
-def evaluate_many(prices: dict[str, float | None], sectors: dict[str, str] | None = None
-                  ) -> tuple[list[dict], list[tuple[str, str]]]:
+def evaluate_many(prices: dict[str, float | None], sectors: dict[str, str] | None = None,
+                  trends: dict[str, dict] | None = None) -> tuple[list[dict], list[tuple[str, str]]]:
     rows, errors = [], []
     for t, price in prices.items():
         try:
-            rows.append(evaluate(t, price, (sectors or {}).get(t)))
+            rows.append(evaluate(t, price, (sectors or {}).get(t), (trends or {}).get(t)))
         except Exception as e:  # ETF, IFRS, empresa nueva, sin datos...
             errors.append((t, str(e)))
     rows.sort(key=lambda r: (-r["buffett"].score, -r["piotroski"].score))
