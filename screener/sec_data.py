@@ -22,6 +22,8 @@ KNOWN_CIKS = {
     "COR": 1140859, "CAH": 721371, "ISRG": 1035267, "NVDA": 1045810,
     "AMZN": 1018724, "MSFT": 789019, "MRVL": 1835632, "VST": 1692819,
     "SPCX": 1181412, "NVO": 353278,
+    "LMT": 936468, "RTX": 101829, "GD": 40533, "NOC": 1133421, "GE": 40545, "CAT": 18230,
+    "DE": 315189, "HON": 773840, "ETN": 1551182,
 }
 
 KNOWN_ETFS = {"XLP", "XLU", "XLY", "SCHD", "VIG", "VOO", "VYM", "SPY", "QQQ", "VTI"}
@@ -139,6 +141,25 @@ def _annual_series(gaap: dict, concepts: list[str], flow: bool) -> dict[int, flo
     return {y: v[2] for y, v in sorted(out.items())}
 
 
+def _adjust_splits(data: dict) -> None:
+    """Corrige splits: los 10-K viejos reportan acciones y BPA antes del split.
+    Si las acciones saltan más de 1.8x (o caen a menos de 0.55x) de un año a otro, ajusta los años anteriores."""
+    sh = data["shares_diluted"]
+    orig = dict(sh)
+    years = sorted(sh)
+    factor = 1.0
+    for prev, cur in reversed(list(zip(years, years[1:]))):
+        ratio = orig[cur] / orig[prev] if orig[prev] else 1
+        if 1.8 < ratio <= 50:
+            factor *= round(ratio)
+        elif 1 / 50 <= ratio < 0.55:
+            factor /= round(1 / ratio)
+        if factor != 1.0:
+            sh[prev] = orig[prev] * factor
+            if prev in data["eps_diluted"]:
+                data["eps_diluted"][prev] /= factor
+
+
 def annual_financials(ticker: str) -> tuple[str, dict[str, dict[int, float]]]:
     """Nombre de la empresa y {métrica: {año: valor}}."""
     facts = company_facts(ticker_to_cik(ticker))
@@ -150,6 +171,7 @@ def annual_financials(ticker: str) -> tuple[str, dict[str, dict[int, float]]]:
     if len(data["net_income"]) < 3 and len(data["revenue"]) < 3:
         raise ValueError(f"{ticker}: menos de 3 años de reportes anuales (empresa nueva o solo reportes "
                          "trimestrales); no se puede evaluar con estas estrategias.")
+    _adjust_splits(data)
     # Ganancia bruta derivada si no se reporta directamente
     for y, rev in data["revenue"].items():
         if y not in data["gross_profit"] and y in data["cost_of_revenue"]:

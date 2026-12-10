@@ -1,16 +1,16 @@
 | Ticker | Empresa | Buffett | Graham | Piotroski | Veredicto |
 |---|---|---|---|---|---|
 | CB | CHUBB LIMITED | 83/100 | PASA (6/6) | 8/9 SANA | CANDIDATO FUERTE |
-| NVDA | NVIDIA CORP | 80/100 | PASA (5/7) | 4/9 NEUTRAL | CANDIDATO |
+| NVDA | NVIDIA CORP | 80/100 | PASA (6/7) | 4/9 NEUTRAL | CANDIDATO |
 | MSFT | MICROSOFT CORP | 77/100 | PASA (5/7) | 6/9 SANA | CANDIDATO FUERTE |
 | PG | PROCTER & GAMBLE Co | 72/100 | PASA (5/7) | 6/9 SANA | CANDIDATO FUERTE |
 | COR | CENCORA, INC. | 70/100 | NO PASA (3/7) | 7/9 SANA | CANDIDATO |
 | JNJ | Johnson & Johnson | 70/100 | NO PASA (4/7) | 4/9 NEUTRAL | BUENA EMPRESA, REVISAR PRECIO/RIESGO |
-| WMT | Walmart Inc. | 68/100 | NO PASA (4/7) | 8/9 SANA | CANDIDATO |
+| WMT | Walmart Inc. | 68/100 | PASA (5/7) | 8/9 SANA | CANDIDATO FUERTE |
 | MCK | McKESSON CORPORATION | 62/100 | NO PASA (4/7) | 6/9 SANA | CANDIDATO |
-| ISRG | Intuitive Surgical, Inc. | 61/100 | NO PASA (3/6) | 7/9 SANA | CANDIDATO |
+| ISRG | Intuitive Surgical, Inc. | 61/100 | NO PASA (4/6) | 7/9 SANA | CANDIDATO |
 | KO | COCA COLA CO | 58/100 | PASA (5/7) | 7/9 SANA | NO CUMPLE |
-| AMZN | AMAZON.COM, INC. | 42/100 | NO PASA (2/7) | 6/9 SANA | NO CUMPLE |
+| AMZN | AMAZON.COM, INC. | 42/100 | NO PASA (3/7) | 6/9 SANA | NO CUMPLE |
 | BRK.B | BERKSHIRE HATHAWAY INC | 42/100 | NO PASA (1/3) | 4/9 NEUTRAL | NO CUMPLE |
 | MRVL | MARVELL TECHNOLOGY, INC | 22/100 | NO PASA (2/6) | 8/9 SANA | NO CUMPLE |
 | DUK | Duke Energy CORP | 17/100 | NO PASA (4/7) | 7/9 SANA | NO CUMPLE |
@@ -67,7 +67,7 @@
 - ✓ Deuda pagable con ganancias: 0.1 años de ganancia
 - ✓ Ganancias 10 años: 10/10 años con ganancia
 - ✓ Dividendo 10 años: 10/10 años con dividendo
-- ✗ Crecimiento BPA ~10 años: -35.6%
+- ✓ Crecimiento BPA ~10 años: 2476.3%
 - ✗ P/E sobre BPA de 3 años: 44.1
 
 **Piotroski: NEUTRAL**
@@ -225,14 +225,14 @@
 - ✓ Ganancia que crece: crecimiento anual 5.4% en 9 años → 8/15
 - ✗ Precio razonable: rendimiento FCF 1.5% → 0/15
 
-**Graham: NO PASA**
+**Graham: PASA**
 
 - ✓ Tamaño (ventas): 713.2 mil millones USD
 - ✗ Liquidez (activo/pasivo corriente): 0.79
 - ✓ Deuda pagable con ganancias: 1.8 años de ganancia
 - ✓ Ganancias 10 años: 10/10 años con ganancia
 - ✓ Dividendo 10 años: 10/10 años con dividendo
-- ✗ Crecimiento BPA ~10 años: -28.9%
+- ✓ Crecimiento BPA ~10 años: 113.2%
 - ✗ P/E sobre BPA de 3 años: 53.2
 
 **Piotroski: SANA**
@@ -298,7 +298,7 @@
 - – Deuda pagable con ganancias: deuda no reportada en formato estándar
 - ✓ Ganancias 10 años: 10/10 años con ganancia
 - ✗ Dividendo 10 años: no paga dividendo
-- ✗ Crecimiento BPA ~10 años: -10.2%
+- ✓ Crecimiento BPA ~10 años: 169.3%
 - ✗ P/E sobre BPA de 3 años: 64.1
 
 **Piotroski: SANA**
@@ -364,7 +364,7 @@
 - ✓ Deuda pagable con ganancias: 1.2 años de ganancia
 - ✗ Ganancias 10 años: 9/10 años con ganancia
 - ✗ Dividendo 10 años: no paga dividendo
-- ✗ Crecimiento BPA ~10 años: -50.0%
+- ✓ Crecimiento BPA ~10 años: 900.3%
 - ✗ P/E sobre BPA de 3 años: 49.5
 
 **Piotroski: SANA**

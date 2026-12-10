@@ -63,7 +63,8 @@ def quotes_for(tickers: list[str]) -> dict[str, dict]:
 def analyze(tickers: list[str]) -> dict:
     tickers = [t.upper() for t in tickers][:MAX_EVAL]
     qs = quotes_for(tickers)
-    rows, errors = evaluate_many({t: (qs.get(t) or {}).get("regularMarketPrice") for t in tickers})
+    rows, errors = evaluate_many({t: (qs.get(t) or {}).get("regularMarketPrice") for t in tickers},
+                                 {t: (qs.get(t) or {}).get("sector") for t in tickers})
     risk = safe_risk(tickers)
     for r in rows:
         r["sector_es"] = (qs.get(r["ticker"]) or {}).get("sector_es")

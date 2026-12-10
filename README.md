@@ -36,6 +36,7 @@ La app tiene un menú lateral con tres pantallas:
 - **Todas las acciones**: unas 2,000 acciones de EE. UU. (NYSE y Nasdaq, ≥ 2 mil millones USD) de Yahoo Finance, agrupadas en 11 sectores. Filtra por sector, tamaño, dividendo y P/E, ordena por columna y usa **+ Lista** o **+ Analizar** en cada fila. El universo se guarda en caché 24 horas.
 - **Análisis**: busca y agrega hasta 40 tickers (o toda tu lista) y presiona **Analizar**. Muestra un resumen y, por cada acción, el detalle de Buffett, Graham y Piotroski, una tabla de 10 años (ventas, ganancia, margen, FCF, BPA, deuda) y un gráfico de ganancia vs. flujo de caja libre.
 
+- **Comparación de 5 inversionistas** (en Análisis): Buffett, Graham, Piotroski, Greenblatt y Cembalest, cada uno con nota 0–10, opinión y gráfico. Primero las métricas en común (precio, deuda, rentabilidad, ganancias constantes, flujo de caja), cada una con el umbral de ese inversionista, y luego sus métricas propias. Las reglas están en `screener/investors.py`; las de Cembalest son una interpretación de sus ideas de "seguridad y resiliencia", no una fórmula publicada por él.
 - **Explicación del análisis**: cada métrica con qué mide, una analogía, para qué sirve y qué valor es bueno.
 
 **Volatilidad y stop-loss** (Mis acciones y Análisis): volatilidad anual, beta vs. S&P 500, peor caída del año y un stop-loss sugerido = precio − 3 × ATR(14), entre 8% y 35%. El análisis muestra además qué habría pasado en el último año con ese stop móvil. Los valores están en `screener/risk.py`.
@@ -67,5 +68,5 @@ Los umbrales están en `screener/config.py`. Cámbialos con criterio, no para qu
 - **Empresas nuevas** (como SPCX) se omiten: necesitan 3 años de reportes anuales.
 - **Aseguradoras, bancos y eléctricas** se miden mal con reglas generales: no tienen "activo corriente" y las eléctricas siempre tienen mucha deuda por diseño (DUK sale mal sin que sea mala empresa). Berkshire tampoco reporta su deuda en formato estándar.
 - Los datos son del último 10-K; no incluyen los trimestres más recientes.
-- Si una acción se dividió (split) después del último 10-K, el P/E y el rendimiento FCF salen distorsionados.
+- Los splits se corrigen automáticamente en acciones y BPA históricos; si el split ocurrió después del último 10-K, el P/E puede salir distorsionado hasta el siguiente reporte.
 - **No es asesoría financiera.** Es un filtro para ordenar ideas, no una predicción.

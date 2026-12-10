@@ -99,6 +99,19 @@
   .xnav { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
   .xnav a { background:var(--card); border:1px solid var(--line); border-radius:999px; padding:5px 12px; text-decoration:none; color:var(--ink); font-size:14px; }
   @media (max-width:900px) { .risk { grid-template-columns:1fr; } }
+  .cons { display:flex; flex-wrap:wrap; gap:6px 18px; align-items:baseline; margin:12px 0 8px; font-size:14px; }
+  .cons b { font-size:18px; }
+  table.cmpt { table-layout:fixed; min-width:860px; }
+  table.cmpt th, table.cmpt td { white-space:normal; vertical-align:top; font-size:13px; padding:9px 8px; }
+  table.cmpt th { text-transform:none; letter-spacing:0; color:var(--ink); font-size:13px; text-align:center; }
+  table.cmpt col.m { width:128px; }
+  .av { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; color:#fff; font-weight:800; font-size:15px; margin:0 auto 4px; }
+  .inv-name { font-weight:700; } .inv-style { color:var(--muted); font-weight:400; font-size:12px; min-height:32px; }
+  .ring { display:block; margin:6px auto 2px; }
+  tr.sect td { background:var(--bg); font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  .cl { display:grid; grid-template-columns:14px minmax(0,1fr); gap:4px; }
+  table.cmpt ul { list-style:none; margin:0; padding:0; } table.cmpt li { margin-bottom:6px; }
+  details.more > summary { cursor:pointer; color:var(--accent); font-size:14px; margin:6px 0; }
   @media (max-width:900px) { .layout2 { grid-template-columns:1fr; } .scores, .hist { grid-template-columns:1fr; } }
   @media (max-width:700px) {
     .shell { grid-template-columns:1fr; }
@@ -266,7 +279,7 @@ function drawTable() {
 // ---------- Análisis ----------
 function viewAnalysis() {
   $('view').innerHTML = `
-    <h1>Análisis</h1><p class="sub">Busca y agrega acciones (hasta ${MAX}), luego analízalas con Buffett (calidad), Graham (seguridad) y Piotroski (alerta).</p>
+    <h1>Análisis</h1><p class="sub">Busca y agrega acciones (hasta ${MAX}), luego compáralas con 5 inversionistas: Buffett, Graham, Piotroski, Greenblatt y Cembalest.</p>
     <div class="card">${addBox('addAn', 'Buscar ticker para analizar (ej. PG)', 'Agregar')}
       <div class="chips" id="chips"></div>
       <div class="bar-row" style="margin-top:12px"><button class="pri" id="run">Analizar</button><button id="useMy">Agregar mi lista</button><button id="clear">Vaciar</button></div>
@@ -288,10 +301,14 @@ function viewAnalysis() {
 function drawResults() {
   const { results, errors } = lastAnalysis;
   $('results').innerHTML = `
-    ${results.length ? `<div class="card"><strong>Resumen</strong><div class="scroll"><table style="margin-top:6px"><thead><tr><th>Acción</th><th class="n">Buffett</th><th>Graham</th><th class="n">Piotroski</th><th>Veredicto</th></tr></thead><tbody>
+    ${results.length ? `<div class="card"><strong>Resumen</strong><div class="scroll"><table style="margin-top:6px"><thead><tr><th>Acción</th><th class="n">Buffett</th><th>Graham</th><th class="n">Piotroski</th><th class="n">Greenblatt</th><th class="n">Cembalest</th><th class="n">Consenso</th><th>Veredicto</th></tr></thead><tbody>
       ${results.map(r => `<tr><td><a href="#analisis" data-jump="${esc(r.ticker)}" class="tk">${esc(r.ticker)}</a> <span class="muted">${esc(r.name)}</span></td>
         <td class="n">${r.buffett.score}/100</td><td><span class="badge ${r.graham.verdict === 'PASA' ? 'good' : 'bad'}">${esc(r.graham.verdict)}</span> <span class="muted">${r.graham.score}/${r.graham.max_score}</span></td>
-        <td class="n">${r.piotroski.score}/9</td><td><span class="badge ${verdictClass(r.verdict)}">${esc(r.verdict)}</span></td></tr>`).join('')}
+        <td class="n">${r.piotroski.score}/9</td>
+        <td class="n">${r.comparison ? r.comparison.investors.find(i => i.id === 'greenblatt').score + '/10' : '–'}</td>
+        <td class="n">${r.comparison ? r.comparison.investors.find(i => i.id === 'cembalest').score + '/10' : '–'}</td>
+        <td class="n">${r.comparison ? `${r.comparison.consensus.yes}/${r.comparison.consensus.total}` : '–'}</td>
+        <td><span class="badge ${verdictClass(r.verdict)}">${esc(r.verdict)}</span></td></tr>`).join('')}
     </tbody></table></div></div>` : ''}
     ${errors.length ? `<div class="card"><strong>No analizadas</strong><ul class="note">${errors.map(e => `<li><b>${esc(e.ticker)}</b>: ${esc(e.error)}</li>`).join('')}</ul></div>` : ''}
     ${results.map(detailCard).join('')}`;
@@ -311,12 +328,14 @@ function detailCard(r) {
     <div class="dhead"><h2>${esc(r.ticker)} <span class="muted" style="font-size:15px;font-weight:500">${esc(r.name)}${r.sector_es ? ' · ' + esc(r.sector_es) : ''}</span></h2>
       <span class="badge ${vc}" style="font-size:13px">${esc(r.verdict)}</span></div>
     <div class="note">Precio ${num(r.price, 2)} USD · último 10-K: año fiscal ${r.last_year}</div>
+    ${comparePanel(r)}
+    ${riskPanel(r)}
+    <details class="more"><summary>Ver el detalle completo de Buffett, Graham y Piotroski</summary>
     <div class="scores">
       <div class="score"><h4>Buffett · calidad <span>${b.score}/100</span></h4><div class="meter"><i style="width:${b.score}%;background:${colors[bc]}"></i></div>${checks(b.checks)}</div>
       <div class="score"><h4>Graham · seguridad <span>${esc(g.verdict)} ${g.score}/${g.max_score}</span></h4><div class="meter"><i style="width:${gpct}%;background:${colors[gc]}"></i></div>${checks(g.checks)}</div>
       <div class="score"><h4>Piotroski · alerta <span>${p.score}/9 ${esc(p.verdict)}</span></h4><div class="meter"><i style="width:${p.score/9*100}%;background:${colors[pc]}"></i></div>${checks(p.checks)}</div>
-    </div>
-    ${riskPanel(r)}
+    </div></details>
     ${h.length ? `<div class="hist">
       <div class="scroll"><table><thead><tr><th>Año</th><th class="n">Ventas</th><th class="n">Ganancia</th><th class="n">Margen</th><th class="n">FCF</th><th class="n">BPA</th><th class="n">Deuda LP</th></tr></thead><tbody>
         ${h.slice().reverse().map(y => `<tr><td>${y.year}</td><td class="n">${big(y.revenue)}</td><td class="n ${y.net_income < 0 ? 'neg' : ''}">${big(y.net_income)}</td>
@@ -328,6 +347,31 @@ function detailCard(r) {
         <div class="fig"><svg id="c-${esc(r.ticker)}" role="img" aria-label="Ganancia neta y flujo de caja libre por año"></svg></div></div>
     </div>` : ''}
   </div>`;
+}
+function ring(score, color) {
+  const R = 26, C = 2 * Math.PI * R, f = Math.max(0, Math.min(10, score)) / 10;
+  return `<svg class="ring" width="70" height="70" viewBox="0 0 70 70" role="img" aria-label="Nota ${score} de 10">
+    <circle cx="35" cy="35" r="${R}" fill="none" stroke="var(--line)" stroke-width="7"/>
+    <circle cx="35" cy="35" r="${R}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 35 35)"/>
+    <text x="35" y="40" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">${score}</text></svg>`;
+}
+function mark(st) { return `<span class="${st ? 'ok' : st === false ? 'no' : 'na'}">${st ? '✓' : st === false ? '✗' : '–'}</span>`; }
+function comparePanel(r) {
+  const c = r.comparison; if (!c) return '';
+  const inv = c.investors, oc = o => o === 'Compraría' ? 'good' : o === 'Lo pensaría' ? 'mid' : 'bad';
+  const scoreColor = sc => sc >= 7 ? 'var(--good)' : sc >= 5 ? 'var(--mid)' : 'var(--bad)';
+  return `<div class="cons"><span>Consenso: <b>${c.consensus.yes} de ${c.consensus.total}</b> la comprarían</span><span>Nota promedio <b>${c.consensus.avg}/10</b></span>
+      ${c.values.peg != null ? `<span class="muted">PEG ${c.values.peg.toFixed(2)}${tip('PEG = P/E ÷ crecimiento anual del BPA (5 años). Menos de 1 es barato para lo que crece; más de 2, caro.')}</span>` : ''}</div>
+    <div class="scroll"><table class="cmpt"><colgroup><col class="m">${inv.map(() => '<col>').join('')}</colgroup>
+      <thead><tr><th style="text-align:left;vertical-align:bottom">Métrica</th>${inv.map(i => `<th>
+        <div class="av" style="background:${i.color}">${esc(i.initials)}</div><div class="inv-name">${esc(i.name)}</div><div class="inv-style">${esc(i.style)}</div>
+        ${ring(i.score, scoreColor(i.score))}<span class="badge ${oc(i.opinion)}">${esc(i.opinion)}</span></th>`).join('')}</tr></thead>
+      <tbody><tr class="sect"><td colspan="${inv.length + 1}">Métricas en común · cada uno con su propio umbral</td></tr>
+        ${c.common.map(row => `<tr><td><b>${esc(row.label)}</b><br><span class="muted">${esc(row.value)}</span></td>
+          ${inv.map(i => { const cell = row.cells[i.id] || {}; return `<td class="${cell.status == null ? 'muted' : ''}"><div class="cl">${mark(cell.status)}<span>${esc(cell.text)}</span></div></td>`; }).join('')}</tr>`).join('')}
+        <tr class="sect"><td colspan="${inv.length + 1}">Métricas propias de cada uno</td></tr>
+        <tr><td class="muted">Lo que solo mira ese inversionista</td>${inv.map(i => `<td><ul>${i.own.map(o => `<li><div class="cl">${mark(o.passed)}<span><b>${esc(o.name)}</b><br><span class="muted">${esc(o.detail)}</span></span></div></li>`).join('')}</ul></td>`).join('')}</tr>
+      </tbody></table></div>`;
 }
 function riskPanel(r) {
   const k = r.risk; if (!k) return '';
@@ -381,9 +425,17 @@ function drawChart(r) {
 
 // ---------- Explicación ----------
 const EXPLAIN = [
+ ['Los 5 inversionistas', [
+  ['Warren Buffett', 'Compra negocios excelentes a un precio justo y los mantiene por años.', 'Prefiere comprar una gran panadería a buen precio que una panadería mediocre muy barata.', 'Mira rentabilidad (ROIC), márgenes estables, flujo de caja, poca deuda y que el precio sea razonable.', 'Nota alta: negocio de gran calidad que además no está caro.'],
+  ['Benjamin Graham', 'El padre de la inversión en valor. Busca seguridad y un "margen de error" en el precio.', 'Comprar un billete de 100 por 60: aunque te equivoques un poco, no pierdes.', 'Liquidez, deuda baja, 10 años con ganancias y dividendos, crecimiento del BPA y P/E bajo.', 'Nota alta: empresa sólida y barata. Casi nunca la sacan las empresas de moda.'],
+  ['Joseph Piotroski', 'Profesor que creó 9 chequeos para saber si las finanzas mejoran o empeoran.', 'Un chequeo médico anual: no dice si eres atleta, pero sí si tu salud va mejor o peor.', 'Ganancia, flujo de caja, deuda, liquidez, emisión de acciones, márgenes y eficiencia: este año contra el anterior.', 'Nota alta: la empresa está mejorando. Nota baja: alerta de deterioro.'],
+  ['Joel Greenblatt', 'Creó la "Fórmula Mágica": comprar negocios buenos cuando están baratos.', 'Buscar el restaurante con la mejor comida (ROIC alto) que además tiene el menú más barato (EBIT/valor alto).', 'Solo dos números: ROIC y rendimiento de ganancias (EBIT ÷ valor de la empresa).', 'Nota alta: ROIC mayor a 20–25% y EBIT/valor mayor a 8–10%.'],
+  ['Michael Cembalest', 'Estratega de J.P. Morgan. Mira la economía completa y propone invertir en "seguridad y resiliencia". Sus reglas aquí son una interpretación nuestra de sus ideas, no una fórmula suya.', 'Antes de elegir la casa, elige el barrio: defensa, energía y red eléctrica, industria, agricultura y salud son barrios que él ve fuertes; la tecnología saturada, uno caro.', 'Sector, P/E, PEG (P/E ÷ crecimiento), deuda (por el riesgo fiscal de EE. UU.) y flujo de caja. Castiga la tecnología.', 'Nota alta: empresa de un sector resiliente, con precio razonable para su crecimiento y poca deuda.'],
+ ]],
  ['Precio y valoración', [
   ['P/E (precio / ganancia)', 'Precio de la acción dividido entre la ganancia por acción del año.', 'Es como comprar un local que deja 10,000 al año: si cuesta 150,000, pagas 15 años de ganancias (P/E 15).', 'Te dice si estás pagando caro o barato por cada dólar de ganancia.', 'Menos de 15: barato. 15–25: normal. Más de 30: caro, salvo que crezca mucho.'],
   ['PEG (P/E / crecimiento)', 'El P/E dividido entre el crecimiento anual esperado de la ganancia (en %).', 'Un local caro en una calle que crece rápido puede valer más que uno barato en una calle que se vacía. El PEG ajusta el precio por ese crecimiento.', 'Compara empresas que crecen a velocidades distintas. Lo menciona Michael Cembalest como métrica más completa que el P/E.', 'Menos de 1: barato para lo que crece. 1–2: razonable. Más de 2: caro.'],
+  ['Rendimiento de ganancias (EBIT / valor de la empresa)', 'Ganancia operativa ÷ (valor de mercado + deuda − efectivo).', 'Si compraras la empresa entera, incluida su deuda, es el porcentaje que te devolvería cada año antes de impuestos.', 'Es la medida de "barato" de Greenblatt: tiene en cuenta la deuda, que el P/E ignora.', 'Más de 8–10%: barato. Menos de 4%: caro.'],
   ['Rendimiento del flujo de caja libre', 'Flujo de caja libre del año ÷ valor de mercado de la empresa.', 'Si compraras toda la empresa, es el "interés" en efectivo que te devolvería cada año, como el alquiler neto de un departamento.', 'Es la forma favorita de Buffett de saber si el precio es justo: mide efectivo real, no ganancia contable.', 'Más de 5%: atractivo. 3–5%: justo. Menos de 2%: caro.'],
   ['Dividendo', 'Dinero que la empresa reparte al año por acción ÷ precio.', 'Como el alquiler que cobras por un departamento: llega aunque no vendas la propiedad.', 'Da ingreso constante y muestra disciplina: una empresa que paga y sube su dividendo por décadas suele ser sólida.', '2–4% es sano. Más de 7% puede indicar que el mercado espera un recorte.'],
   ['Valor de mercado', 'Precio × número de acciones.', 'Lo que costaría comprar la empresa entera.', 'Las empresas grandes suelen ser más estables y difíciles de quebrar.', 'Más de 10 mil millones USD = empresa grande.'],
